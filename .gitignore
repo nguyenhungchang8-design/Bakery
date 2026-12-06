@@ -1,0 +1,15 @@
+# NetBeans / Java Web build artifacts
+/build/
+/dist/
+/nbproject/private/
+*.class
+*.war
+
+# Uploaded user/test images (giữ lại thư mục, bỏ qua file rác khi test)
+# /web/picture/products/*
+# !/web/picture/products/.gitkeep
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+*.log
