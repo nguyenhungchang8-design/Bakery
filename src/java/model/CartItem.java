@@ -10,16 +10,18 @@ public class CartItem {
     private long id;
     private long userId;
     private long productId;
+    private String selectedOption;
     private int quantity;
     private Timestamp updatedAt;
 
     public CartItem() {
     }
 
-    public CartItem(long id, long userId, long productId, int quantity, Timestamp updatedAt) {
+    public CartItem(long id, long userId, long productId, String selectedOption, int quantity, Timestamp updatedAt) {
         this.id = id;
         this.userId = userId;
         this.productId = productId;
+        this.selectedOption = selectedOption;
         this.quantity = quantity;
         this.updatedAt = updatedAt;
     }
@@ -46,6 +48,14 @@ public class CartItem {
 
     public void setProductId(long productId) {
         this.productId = productId;
+    }
+
+    public String getSelectedOption() {
+        return selectedOption;
+    }
+
+    public void setSelectedOption(String selectedOption) {
+        this.selectedOption = selectedOption;
     }
 
     public int getQuantity() {

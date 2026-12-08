@@ -10,16 +10,18 @@ public class OrderItem {
     private long id;
     private long orderId;
     private long productId;
+    private String selectedOption;
     private int quantity;
     private BigDecimal unitPrice;
 
     public OrderItem() {
     }
 
-    public OrderItem(long id, long orderId, long productId, int quantity, BigDecimal unitPrice) {
+    public OrderItem(long id, long orderId, long productId, String selectedOption, int quantity, BigDecimal unitPrice) {
         this.id = id;
         this.orderId = orderId;
         this.productId = productId;
+        this.selectedOption = selectedOption;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
     }
@@ -46,6 +48,14 @@ public class OrderItem {
 
     public void setProductId(long productId) {
         this.productId = productId;
+    }
+
+    public String getSelectedOption() {
+        return selectedOption;
+    }
+
+    public void setSelectedOption(String selectedOption) {
+        this.selectedOption = selectedOption;
     }
 
     public int getQuantity() {

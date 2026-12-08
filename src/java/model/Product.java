@@ -15,6 +15,7 @@ public class Product {
     private BigDecimal price;
     private int stock;
     private String description;
+    private String options; // Tùy chọn cách nhau bằng dấu phẩy (VD: "Kem bơ trắng,Kem hạt vani")
     private boolean active; // ánh xạ cột `is_active`
     private Timestamp createdAt;
 
@@ -22,7 +23,7 @@ public class Product {
     }
 
     public Product(long id, long categoryId, String name, String sku, BigDecimal price, int stock,
-                   String description, boolean active, Timestamp createdAt) {
+                   String description, String options, boolean active, Timestamp createdAt) {
         this.id = id;
         this.categoryId = categoryId;
         this.name = name;
@@ -30,6 +31,7 @@ public class Product {
         this.price = price;
         this.stock = stock;
         this.description = description;
+        this.options = options;
         this.active = active;
         this.createdAt = createdAt;
     }
@@ -88,6 +90,14 @@ public class Product {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getOptions() {
+        return options;
+    }
+
+    public void setOptions(String options) {
+        this.options = options;
     }
 
     public boolean isActive() {
