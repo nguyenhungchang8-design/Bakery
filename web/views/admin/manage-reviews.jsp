@@ -64,130 +64,43 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <c:choose>
-                                    <c:when test="${not empty requestScope.reviews}">
-                                        <c:forEach var="r" items="${requestScope.reviews}">
-                                            <tr class="review-row"
-                                                data-search="${r.productName} ${r.customerName} ${r.comment}"
-                                                data-rating="${r.rating}"
-                                                data-visible="${r.visible}">
-                                                <td class="fw-semibold">${r.productName}</td>
-                                                <td>${r.customerName}</td>
-                                                <td class="font-mono">${r.rating}/5 ★</td>
-                                                <td style="max-width: 320px;">${r.comment}</td>
-                                                <td class="font-mono" style="font-size: 0.84rem;">
-                                                    <fmt:formatDate value="${r.createdAt}" pattern="dd/MM/yyyy" />
-                                                </td>
-                                                <td>
-                                                    <span class="vis-badge ${r.visible ? 'vis-on' : 'vis-off'}">
-                                                        ${r.visible ? 'Đang hiện' : 'Đã ẩn'}
-                                                    </span>
-                                                </td>
-                                                <td class="text-end">
-                                                    <div class="d-inline-flex gap-1">
-                                                        <form action="${pageContext.request.contextPath}/admin/reviews/toggle" method="post" class="d-inline">
-                                                            <input type="hidden" name="reviewId" value="${r.reviewId}">
-                                                            <button type="submit" class="btn-outline-rect">
-                                                                ${r.visible ? 'Ẩn' : 'Hiện'}
-                                                            </button>
-                                                        </form>
-                                                        <form action="${pageContext.request.contextPath}/admin/reviews/delete" method="post" class="d-inline"
-                                                              onsubmit="return confirm('Xóa vĩnh viễn đánh giá này?');">
-                                                            <input type="hidden" name="reviewId" value="${r.reviewId}">
-                                                            <button type="submit" class="btn-danger-rect">Xóa</button>
-                                                        </form>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        </c:forEach>
-                                    </c:when>
-                                    <c:otherwise>
-                                        <tr class="review-row" data-search="Classic Vanilla Bean Cake Nguyễn Minh Anh bánh thơm mềm" data-rating="5" data-visible="true">
-                                            <td class="fw-semibold">Classic Vanilla Bean Cake</td>
-                                            <td>Nguyễn Minh Anh</td>
-                                            <td class="font-mono">5/5 ★</td>
-                                            <td style="max-width: 320px;">Bánh thơm vani tự nhiên, lớp kem vừa ngọt không bị ngấy.</td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">06/12/2026</td>
-                                            <td><span class="vis-badge vis-on">Đang hiện</span></td>
-                                            <td class="text-end">
-                                                <div class="d-inline-flex gap-1">
-                                                    <button type="button" class="btn-outline-rect">Ẩn</button>
-                                                    <button type="button" class="btn-danger-rect">Xóa</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        <tr class="review-row" data-search="Salted Caramel Chiffon Trần Thảo Vy cốt bánh nhẹ" data-rating="5" data-visible="true">
-                                            <td class="fw-semibold">Salted Caramel Chiffon</td>
-                                            <td>Trần Thảo Vy</td>
-                                            <td class="font-mono">5/5 ★</td>
-                                            <td style="max-width: 320px;">Cốt bánh chiffon rất nhẹ và ẩm, vị caramel mặn cân bằng.</td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">05/12/2026</td>
-                                            <td><span class="vis-badge vis-on">Đang hiện</span></td>
-                                            <td class="text-end">
-                                                <div class="d-inline-flex gap-1">
-                                                    <button type="button" class="btn-outline-rect">Ẩn</button>
-                                                    <button type="button" class="btn-danger-rect">Xóa</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        <tr class="review-row" data-search="Matcha Berry Shortcake Lê Hoàng Nam giao hàng hơi chậm" data-rating="4" data-visible="true">
-                                            <td class="fw-semibold">Matcha Berry Shortcake</td>
-                                            <td>Lê Hoàng Nam</td>
-                                            <td class="font-mono">4/5 ★</td>
-                                            <td style="max-width: 320px;">Matcha đậm vị, dâu tươi. Giao hàng giờ cao điểm hơi chậm 15 phút.</td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">04/12/2026</td>
-                                            <td><span class="vis-badge vis-on">Đang hiện</span></td>
-                                            <td class="text-end">
-                                                <div class="d-inline-flex gap-1">
-                                                    <button type="button" class="btn-outline-rect">Ẩn</button>
-                                                    <button type="button" class="btn-danger-rect">Xóa</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        <tr class="review-row" data-search="Double Chocolate Ganache Spam User quảng cáo link" data-rating="1" data-visible="false">
-                                            <td class="fw-semibold">Double Chocolate Ganache</td>
-                                            <td>Spam User</td>
-                                            <td class="font-mono">1/5 ★</td>
-                                            <td style="max-width: 320px;">[Nội dung spam quảng cáo đã được ẩn]</td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">03/12/2026</td>
-                                            <td><span class="vis-badge vis-off">Đã ẩn</span></td>
-                                            <td class="text-end">
-                                                <div class="d-inline-flex gap-1">
-                                                    <button type="button" class="btn-outline-rect">Hiện</button>
-                                                    <button type="button" class="btn-danger-rect">Xóa</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        <tr class="review-row" data-search="Lemon Elderflower Tart Phạm Gia Hân vị thanh mát" data-rating="5" data-visible="true">
-                                            <td class="fw-semibold">Lemon Elderflower Tart</td>
-                                            <td>Phạm Gia Hân</td>
-                                            <td class="font-mono">5/5 ★</td>
-                                            <td style="max-width: 320px;">Vỏ tart giòn rụm, nhân chanh thanh mát rất hợp trà chiều.</td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">02/12/2026</td>
-                                            <td><span class="vis-badge vis-on">Đang hiện</span></td>
-                                            <td class="text-end">
-                                                <div class="d-inline-flex gap-1">
-                                                    <button type="button" class="btn-outline-rect">Ẩn</button>
-                                                    <button type="button" class="btn-danger-rect">Xóa</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        <tr class="review-row" data-search="Pistachio Raspberry Mille-Feuille Võ Khánh Linh" data-rating="4" data-visible="true">
-                                            <td class="fw-semibold">Pistachio Raspberry Mille-Feuille</td>
-                                            <td>Võ Khánh Linh</td>
-                                            <td class="font-mono">4/5 ★</td>
-                                            <td style="max-width: 320px;">Ngàn lớp giòn tan, đóng hộp chỉn chu để làm quà tặng.</td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">01/12/2026</td>
-                                            <td><span class="vis-badge vis-on">Đang hiện</span></td>
-                                            <td class="text-end">
-                                                <div class="d-inline-flex gap-1">
-                                                    <button type="button" class="btn-outline-rect">Ẩn</button>
-                                                    <button type="button" class="btn-danger-rect">Xóa</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </c:otherwise>
-                                </c:choose>
+                                <c:forEach var="r" items="${requestScope.reviews}">
+                                    <tr class="review-row"
+                                        data-search="${r.productName} ${r.userName} ${r.comment}"
+                                        data-rating="${r.rating}"
+                                        data-visible="${r.visible}">
+                                        <td class="fw-semibold">${r.productName}</td>
+                                        <td>${r.userName}</td>
+                                        <td class="font-mono">${r.rating}/5 ★</td>
+                                        <td style="max-width: 320px;">${r.comment}</td>
+                                        <td class="font-mono" style="font-size: 0.84rem;">
+                                            <fmt:formatDate value="${r.createdAt}" pattern="dd/MM/yyyy" />
+                                        </td>
+                                        <td>
+                                            <span class="vis-badge ${r.visible ? 'vis-on' : 'vis-off'}">
+                                                ${r.visible ? 'Đang hiện' : 'Đã ẩn'}
+                                            </span>
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="d-inline-flex gap-1">
+                                                <form action="${pageContext.request.contextPath}/admin/reviews" method="post" class="d-inline">
+                                                    <input type="hidden" name="action" value="toggle">
+                                                    <input type="hidden" name="reviewId" value="${r.id}">
+                                                    <input type="hidden" name="visible" value="${r.visible ? '0' : '1'}">
+                                                    <button type="submit" class="btn-outline-rect">
+                                                        ${r.visible ? 'Ẩn' : 'Hiện'}
+                                                    </button>
+                                                </form>
+                                                <form action="${pageContext.request.contextPath}/admin/reviews" method="post" class="d-inline"
+                                                      onsubmit="return confirm('Xóa vĩnh viễn đánh giá này?');">
+                                                    <input type="hidden" name="action" value="delete">
+                                                    <input type="hidden" name="reviewId" value="${r.id}">
+                                                    <button type="submit" class="btn-danger-rect">Xóa</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </c:forEach>
                             </tbody>
                         </table>
                     </div>
@@ -208,37 +121,6 @@
     <script src="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/common/utils.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/admin/admin-common.js"></script>
-    <script>
-        (function () {
-            var searchInput = document.getElementById('reviewSearch');
-            var ratingFilter = document.getElementById('ratingFilter');
-            var visFilter = document.getElementById('visibilityFilter');
-
-            var pager = BakeryAdmin.initTablePagination({
-                pageSize: 10,
-                rowSelector: '.review-row',
-                emptyMsgId: 'emptyReviewsMsg',
-                infoId: 'reviewsPaginationInfo',
-                controlsId: 'reviewsPaginationControls',
-                noun: 'đánh giá',
-                filterFn: function (row) {
-                    var q = (searchInput.value || '').trim().toLowerCase();
-                    var rt = ratingFilter.value;
-                    var vs = visFilter.value;
-                    var text = (row.getAttribute('data-search') || '').toLowerCase();
-                    var rowRt = row.getAttribute('data-rating') || '';
-                    var rowVs = row.getAttribute('data-visible') || '';
-                    return (!q || text.indexOf(q) !== -1) &&
-                           (rt === 'all' || rowRt === rt) &&
-                           (vs === 'all' || rowVs === vs);
-                }
-            });
-
-            searchInput.addEventListener('input', pager.resetAndRender);
-            ratingFilter.addEventListener('change', pager.resetAndRender);
-            visFilter.addEventListener('change', pager.resetAndRender);
-            pager.render();
-        })();
-    </script>
+    <script src="${pageContext.request.contextPath}/assets/js/admin/admin-pages.js"></script>
 </body>
 </html>

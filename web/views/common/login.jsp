@@ -9,39 +9,6 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/common/base.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/user/user.css">
-    <style>
-        body { position: relative; overflow-x: hidden; }
-        .auth-box { max-width: 440px; }
-        .auth-divider {
-            border-top: 1px dashed #6b655c;
-        }
-        .form-control-mono {
-            background-color: var(--cream-bg);
-            border: 1px solid var(--line);
-            border-radius: 0;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.875rem;
-            color: var(--ink);
-        }
-        .form-control-mono:focus {
-            background-color: var(--cream-bg);
-            border-color: var(--ink);
-            box-shadow: none;
-        }
-        .btn-editorial-dark {
-            border: 1px solid var(--ink);
-            background: var(--ink);
-            color: var(--cream-bg);
-            border-radius: 0;
-            padding: 0.65rem 1.5rem;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.85rem;
-        }
-        .btn-editorial-dark:hover {
-            background: #35322e;
-            color: #fff;
-        }
-    </style>
 </head>
 <body class="d-flex flex-column min-vh-100">
 
@@ -74,9 +41,9 @@
 
             <form action="${pageContext.request.contextPath}/login" method="post" class="font-mono small">
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Email</label>
-                    <input type="email" name="email" class="form-control form-control-mono"
-                           placeholder="user@demo.vn" required>
+                    <label class="form-label fw-bold">Tên đăng nhập</label>
+                    <input type="text" name="loginId" class="form-control form-control-mono"
+                           placeholder="Nhập tên đăng nhập" value="<c:out value='${param.loginId}'/>" required>
                 </div>
 
                 <div class="mb-4">

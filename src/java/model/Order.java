@@ -16,6 +16,14 @@ public class Order {
     private String note;
     private Timestamp createdAt;
 
+    // Thuộc tính phụ hiển thị trên JSP (JOIN payments, users, order_items)
+    private String paymentMethod;
+    private String paymentStatus;
+    private String billCode;
+    private String itemsSummary;
+    private String customerName;
+    private String customerPhone;
+
     public Order() {
     }
 
@@ -84,5 +92,53 @@ public class Order {
 
     public void setCreatedAt(Timestamp createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public String getPaymentStatus() {
+        return paymentStatus;
+    }
+
+    public void setPaymentStatus(String paymentStatus) {
+        this.paymentStatus = paymentStatus;
+    }
+
+    public String getBillCode() {
+        return billCode;
+    }
+
+    public void setBillCode(String billCode) {
+        this.billCode = billCode;
+    }
+
+    public String getItemsSummary() {
+        return itemsSummary;
+    }
+
+    public void setItemsSummary(String itemsSummary) {
+        this.itemsSummary = itemsSummary;
+    }
+
+    public String getCustomerName() {
+        return customerName;
+    }
+
+    public void setCustomerName(String customerName) {
+        this.customerName = customerName;
+    }
+
+    public String getCustomerPhone() {
+        return customerPhone;
+    }
+
+    public void setCustomerPhone(String customerPhone) {
+        this.customerPhone = customerPhone;
     }
 }

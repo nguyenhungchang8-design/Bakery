@@ -9,39 +9,6 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/common/base.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/user/user.css">
-    <style>
-        body { position: relative; overflow-x: hidden; }
-        .auth-box { max-width: 480px; }
-        .auth-divider {
-            border-top: 1px dashed #6b655c;
-        }
-        .form-control-mono {
-            background-color: var(--cream-bg);
-            border: 1px solid var(--line);
-            border-radius: 0;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.875rem;
-            color: var(--ink);
-        }
-        .form-control-mono:focus {
-            background-color: var(--cream-bg);
-            border-color: var(--ink);
-            box-shadow: none;
-        }
-        .btn-editorial-dark {
-            border: 1px solid var(--ink);
-            background: var(--ink);
-            color: var(--cream-bg);
-            border-radius: 0;
-            padding: 0.65rem 1.5rem;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.85rem;
-        }
-        .btn-editorial-dark:hover {
-            background: #35322e;
-            color: #fff;
-        }
-    </style>
 </head>
 <body class="d-flex flex-column min-vh-100">
 
@@ -71,27 +38,30 @@
 
             <form action="${pageContext.request.contextPath}/register" method="post" class="font-mono small" onsubmit="return checkMatch()">
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Họ và tên</label>
-                    <input type="text" name="fullName" class="form-control form-control-mono"
-                           placeholder="Nguyễn Văn A" required>
+                    <label class="form-label fw-bold">Tên đăng nhập</label>
+                    <input type="text" name="username" class="form-control form-control-mono"
+                           placeholder="vd: nguyenvana" value="<c:out value='${param.username}'/>"
+                           pattern="[a-z][a-z0-9_]{3,19}" maxlength="20"
+                           title="4-20 ký tự, bắt đầu bằng chữ cái thường, chỉ dùng a-z, 0-9 và dấu _" required>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label fw-bold">Email</label>
                     <input type="email" name="email" class="form-control form-control-mono"
-                           placeholder="email@example.com" required>
+                           placeholder="email@example.com" value="<c:out value='${param.email}'/>" required>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label fw-bold">Số điện thoại</label>
                     <input type="text" name="phone" class="form-control form-control-mono"
-                           placeholder="0901234567">
+                           placeholder="0901234567" value="<c:out value='${param.phone}'/>"
+                           pattern="0[0-9]{9}" maxlength="10" title="Đúng 10 chữ số, bắt đầu bằng 0">
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label fw-bold">Mật khẩu</label>
                     <input type="password" id="regPass" name="password" class="form-control form-control-mono"
-                           placeholder="Nhập mật khẩu" required>
+                           placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)" minlength="6" maxlength="50" required>
                 </div>
 
                 <div class="mb-4">
@@ -115,16 +85,6 @@
     </main>
 
     <script src="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.bundle.min.js"></script>
-    <script>
-        function checkMatch() {
-            const p1 = document.getElementById('regPass').value;
-            const p2 = document.getElementById('regConfirm').value;
-            if (p1 !== p2) {
-                alert('Mật khẩu nhập lại không khớp!');
-                return false;
-            }
-            return true;
-        }
-    </script>
+    <script src="${pageContext.request.contextPath}/assets/js/user/user-pages.js"></script>
 </body>
 </html>

@@ -16,20 +16,26 @@
                 <ul class="navbar-nav mx-auto mb-2 mb-lg-0 nav-mono gap-lg-4">
                     <li class="nav-item">
                         <a class="nav-link ${param.activePage eq 'home' ? 'active' : ''}"
-                           href="${pageContext.request.contextPath}${not empty sessionScope.account ? '/views/user/home.jsp' : '/index.jsp'}">Trang chủ</a>
+                           href="${pageContext.request.contextPath}${not empty sessionScope.account ? '/home' : '/index.jsp'}">Trang chủ</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link ${param.activePage eq 'shop' ? 'active' : ''}" href="${pageContext.request.contextPath}/views/user/shop.jsp">Cửa hàng</a>
+                        <a class="nav-link ${param.activePage eq 'shop' ? 'active' : ''}"
+                           href="${pageContext.request.contextPath}/${not empty sessionScope.account ? 'shop' : 'login'}">Cửa hàng</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link ${param.activePage eq 'about' ? 'active' : ''}" href="${pageContext.request.contextPath}/views/user/about.jsp">Về chúng tôi</a>
                     </li>
+                    <c:if test="${not empty sessionScope.account}">
+                        <li class="nav-item">
+                            <a class="nav-link ${param.activePage eq 'orders' ? 'active' : ''}" href="${pageContext.request.contextPath}/my-orders">Đơn hàng</a>
+                        </li>
+                    </c:if>
                 </ul>
 
                 <div class="d-flex align-items-center gap-4 font-mono small">
                     <c:choose>
                         <c:when test="${empty sessionScope.account}">
-                            <a href="${pageContext.request.contextPath}/views/common/login.jsp" class="d-inline-flex align-items-center gap-2 text-decoration-none text-dark">
+                            <a href="${pageContext.request.contextPath}/login" class="d-inline-flex align-items-center gap-2 text-decoration-none fw-semibold" style="color: #1f7a38;">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                     <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.67 0-5.03-1.31-6.48-3.32.03-2.15 4.32-3.33 6.48-3.33 2.15 0 6.45 1.18 6.48 3.33C17.03 18.69 14.67 20 12 20z"/>
                                 </svg>
@@ -37,16 +43,22 @@
                             </a>
                         </c:when>
                         <c:otherwise>
-                            <a href="${pageContext.request.contextPath}/views/user/profile.jsp" class="text-decoration-none text-dark" title="Thông tin cá nhân">
-                                Chào, <strong>${sessionScope.account.fullName}</strong>
+                            <a href="${pageContext.request.contextPath}/profile" class="text-decoration-none text-dark" title="Thông tin cá nhân">
+                                <strong>${sessionScope.account.fullName}</strong>
                             </a>
                             <c:if test="${sessionScope.account.role eq 'admin'}">
-                                <a href="${pageContext.request.contextPath}/views/admin/dashboard.jsp" class="badge bg-dark text-decoration-none">
+                                <a href="${pageContext.request.contextPath}/admin/dashboard" class="badge bg-dark text-decoration-none">
                                     Quản trị
                                 </a>
                             </c:if>
-                            <a href="${pageContext.request.contextPath}/views/user/my-orders.jsp" class="text-decoration-none text-dark">Đơn hàng</a>
-                            <a href="${pageContext.request.contextPath}/logout" class="text-decoration-none text-muted">Thoát</a>
+                            <a href="${pageContext.request.contextPath}/logout" class="d-inline-flex align-items-center gap-1 text-decoration-none" style="color: #b42318;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                    <polyline points="16 17 21 12 16 7"/>
+                                    <line x1="21" y1="12" x2="9" y2="12"/>
+                                </svg>
+                                <span>Đăng xuất</span>
+                            </a>
                         </c:otherwise>
                     </c:choose>
 
@@ -73,7 +85,7 @@
 
     <div class="offcanvas-body d-flex flex-column px-3">
         <!-- Danh sách món trong drawer -->
-        <div id="drawerItems" class="flex-grow-1 overflow-auto"></div>
+        <div id="drawerItems" class="flex-grow-1 overflow-auto pe-1"></div>
 
         <!-- Phần tổng tiền & nút Thanh toán ở đáy -->
         <div class="border-top pt-3 mt-3" style="border-color: #dcd6ca !important;">
@@ -85,12 +97,12 @@
                 Phí giao hàng sẽ được tính khi thanh toán.
             </p>
 
-            <a href="${pageContext.request.contextPath}/views/user/payment.jsp"
+            <a href="${pageContext.request.contextPath}/${not empty sessionScope.account ? 'checkout' : 'login'}"
                class="btn w-100 rounded-0 font-mono small py-2 mb-2 text-decoration-none"
                style="background-color: #1a1917; color: #f6f4ef; border: 1px solid #1a1917;">
                 Thanh toán
             </a>
-            <a href="${pageContext.request.contextPath}/views/user/cart.jsp"
+            <a href="${pageContext.request.contextPath}/${not empty sessionScope.account ? 'cart' : 'login'}"
                class="btn w-100 rounded-0 font-mono small py-2 text-decoration-none"
                style="background-color: transparent; color: #1a1917; border: 1px solid #1a1917;">
                 Xem giỏ hàng
@@ -99,97 +111,5 @@
     </div>
 </div>
 
-<script>
-    function getLocalCart() {
-        try { return JSON.parse(localStorage.getItem('dolce_cart')) || []; }
-        catch (e) { return []; }
-    }
-
-    function saveLocalCart(cart) {
-        localStorage.setItem('dolce_cart', JSON.stringify(cart));
-        const totalQty = cart.reduce((s, i) => s + i.qty, 0);
-        const el = document.getElementById('headerCartCount');
-        if (el) el.textContent = totalQty;
-    }
-
-    function addToLocalCart(name, price, img) {
-        const cart = getLocalCart();
-        const existing = cart.find(i => i.name === name);
-        if (existing) existing.qty += 1;
-        else cart.push({ name: name, price: Number(price), img: img, qty: 1 });
-        saveLocalCart(cart);
-        renderCartDrawer();
-
-        // Tự động mở ngăn kéo giỏ hàng khi bấm +
-        const drawerEl = document.getElementById('cartDrawer');
-        if (drawerEl && typeof bootstrap !== 'undefined') {
-            bootstrap.Offcanvas.getOrCreateInstance(drawerEl).show();
-        }
-    }
-
-    function drawerChangeQty(idx, delta) {
-        const cart = getLocalCart();
-        if (!cart[idx]) return;
-        cart[idx].qty += delta;
-        if (cart[idx].qty <= 0) cart.splice(idx, 1);
-        saveLocalCart(cart);
-        renderCartDrawer();
-        if (typeof renderCart === 'function') renderCart();
-    }
-
-    function drawerRemoveItem(idx) {
-        const cart = getLocalCart();
-        cart.splice(idx, 1);
-        saveLocalCart(cart);
-        renderCartDrawer();
-        if (typeof renderCart === 'function') renderCart();
-    }
-
-    function renderCartDrawer() {
-        const cart = getLocalCart();
-        const totalQty = cart.reduce((s, i) => s + i.qty, 0);
-        const countLabel = document.getElementById('drawerCountLabel');
-        const itemsEl = document.getElementById('drawerItems');
-        const totalEl = document.getElementById('drawerTotal');
-        if (!itemsEl) return;
-
-        countLabel.textContent = totalQty + ' món';
-        if (cart.length === 0) {
-            itemsEl.innerHTML = '<p class="font-mono small text-muted py-4">Giỏ hàng của bạn đang trống.</p>';
-            totalEl.textContent = '0₫';
-            return;
-        }
-
-        let sum = 0;
-        itemsEl.innerHTML = cart.map((item, idx) => {
-            const line = item.price * item.qty;
-            sum += line;
-            return '<div class="d-flex gap-3 py-3 border-bottom" style="border-color: #e2dad0 !important;">' +
-                '<img src="' + item.img + '" alt="' + item.name + '" style="width:72px; height:72px; object-fit:contain; border:1px solid #dcd6ca; background:#ece5d8; padding:4px; flex-shrink:0;">' +
-                '<div class="flex-grow-1 font-mono small">' +
-                    '<div class="d-flex justify-content-between align-items-start gap-2 mb-2">' +
-                        '<span class="fw-semibold">' + item.name + '</span>' +
-                        '<button type="button" class="btn btn-link p-0 text-muted text-decoration-none" title="Xóa" onclick="drawerRemoveItem(' + idx + ')">&#128465;</button>' +
-                    '</div>' +
-                    '<div class="d-flex justify-content-between align-items-center">' +
-                        '<div class="d-inline-flex align-items-center border" style="border-color: #dcd6ca !important;">' +
-                            '<button type="button" class="btn btn-sm px-2 py-0 border-0" onclick="drawerChangeQty(' + idx + ', -1)">-</button>' +
-                            '<span class="px-2">' + item.qty + '</span>' +
-                            '<button type="button" class="btn btn-sm px-2 py-0 border-0" onclick="drawerChangeQty(' + idx + ', 1)">+</button>' +
-                        '</div>' +
-                        '<span>' + line.toLocaleString('vi-VN') + '₫</span>' +
-                    '</div>' +
-                '</div>' +
-            '</div>';
-        }).join('');
-        totalEl.textContent = sum.toLocaleString('vi-VN') + '₫';
-    }
-
-    (function () {
-        const cart = getLocalCart();
-        const el = document.getElementById('headerCartCount');
-        if (el && cart.length > 0) {
-            el.textContent = cart.reduce((s, i) => s + i.qty, 0);
-        }
-    })();
-</script>
+<div id="headerCartConfig" data-ctx="${pageContext.request.contextPath}" data-logged-in="${not empty sessionScope.account}"></div>
+<script src="${pageContext.request.contextPath}/assets/js/user/header-cart.js"></script>

@@ -1,80 +1,69 @@
-package servlet;
+package controller.admin;
 
-import dao.OrderDAO;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.annotation.WebServlet;
+import dal.*;
+import jakarta.servlet.*;
 import jakarta.servlet.http.*;
-import model.AdminOrderRow;
-import util.DBConnection;
-import util.SessionUtil;
-
-import java.io.IOException;
-import java.sql.*;
+import java.io.*;
 import java.util.*;
+import model.*;
+import util.*;
 
-@WebServlet("/admin/orders")
-public class AdminOrderServlet extends HttpServlet {
+/**
+ * Thành viên phụ trách: TV5 - Ngoc Anh
+ * Controller quản lý đơn hàng Admin (/admin/orders): lọc/tìm đơn, đổi trạng thái và tạo đơn bán tại tiệm (POS).
+ */
+public class AdminOrderController extends HttpServlet {
 
     private final OrderDAO orderDAO = new OrderDAO();
+    private final OrderItemDAO orderItemDAO = new OrderItemDAO();
 
-    private boolean isAdmin(HttpServletRequest req) {
-        HttpSession s = req.getSession(false);
-        if (s == null) return false;
-        Object role = s.getAttribute("role");
-        if (role != null && "admin".equalsIgnoreCase(role.toString())) return true;
-        Object u = s.getAttribute("currentUser");
-        if (u != null) {
-            try {
-                Object r = u.getClass().getMethod("getRole").invoke(u);
-                return r != null && "admin".equalsIgnoreCase(r.toString());
-            } catch (Exception ignored) {}
-        }
-        return false;
-    }
-
-    private List> loadProductsForPos() throws SQLException {
-        String sql = "SELECT id, name, price, stock, options FROM products WHERE is_active = 1 ORDER BY name ASC";
-        List> list = new ArrayList<>();
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Map<String, Object> m = new HashMap<>();
-                m.put("id", rs.getLong("id"));
-                m.put("name", rs.getString("name"));
-                m.put("price", rs.getBigDecimal("price"));
-                m.put("stock", rs.getInt("stock"));
-                m.put("options", rs.getString("options"));
-                list.add(m);
-            }
-        }
-        return list;
-    }
-
+    /** Tải danh sách đơn hàng Admin, danh sách sản phẩm bán tại tiệm hoặc JSON chi tiết món trong 1 đơn. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) {
+        if (!SessionUtil.isAdmin(req)) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ Admin mới có quyền truy cập.");
             return;
         }
         try {
+            if ("items".equals(req.getParameter("action"))) {
+                long orderId = Long.parseLong(req.getParameter("orderId"));
+                List<OrderItem> items = orderItemDAO.getOrderItemsForAdmin(orderId);
+                resp.setContentType("application/json;charset=UTF-8");
+                StringBuilder json = new StringBuilder("[");
+                for (int i = 0; i < items.size(); i++) {
+                    OrderItem it = items.get(i);
+                    if (i > 0) json.append(",");
+                    json.append("{")
+                        .append("\"productName\":\"").append(escapeJson(it.getProductName())).append("\",")
+                        .append("\"selectedOption\":\"").append(escapeJson(it.getSelectedOption())).append("\",")
+                        .append("\"sku\":\"").append(escapeJson(it.getSku())).append("\",")
+                        .append("\"quantity\":").append(it.getQuantity()).append(",")
+                        .append("\"unitPrice\":").append(it.getUnitPrice()).append(",")
+                        .append("\"lineTotal\":").append(it.getLineTotal())
+                        .append("}");
+                }
+                json.append("]");
+                resp.getWriter().write(json.toString());
+                return;
+            }
             String status = req.getParameter("status");
             String keyword = req.getParameter("q");
-            List<AdminOrderRow> orders = orderDAO.getAllOrdersForAdmin(status, keyword);
+            List<Map<String, Object>> orders = orderDAO.getAllOrdersForAdmin(status, keyword);
             req.setAttribute("orders", orders);
-            req.setAttribute("posProducts", loadProductsForPos());
+            req.setAttribute("posProducts", orderDAO.loadProductsForPos());
             req.setAttribute("selectedStatus", status == null ? "all" : status);
             req.setAttribute("keyword", keyword == null ? "" : keyword);
-            req.getRequestDispatcher("/manage-orders.jsp").forward(req, resp);
+            req.getRequestDispatcher("/views/admin/manage-orders.jsp").forward(req, resp);
         } catch (Exception e) {
             throw new ServletException("Lỗi tải trang quản lý đơn hàng", e);
         }
     }
 
+    /** Xử lý cập nhật trạng thái đơn hàng (updateStatus) hoặc tạo đơn bán tại tiệm (createPos). */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
-        if (!isAdmin(req)) {
+        if (!SessionUtil.isAdmin(req)) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ Admin mới có quyền thao tác.");
             return;
         }
@@ -123,5 +112,11 @@ public class AdminOrderServlet extends HttpServlet {
         } catch (Exception e) {
             throw new ServletException("Lỗi xử lý đơn hàng Admin", e);
         }
+    }
+
+    /** Escape chuỗi an toàn khi xuất JSON. */
+    private String escapeJson(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ").replace("\r", "");
     }
 }

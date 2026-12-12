@@ -30,6 +30,12 @@
             <c:remove var="profileMessage" scope="session" />
         </c:if>
 
+        <c:if test="${not empty requestScope.profileError}">
+            <div class="alert rounded-0 font-mono small mb-4" style="background: #f6e2e2; border: 1px solid #c98a8a; color: #a61b1b;">
+                ${requestScope.profileError}
+            </div>
+        </c:if>
+
         <div id="profileAlert" class="alert rounded-0 font-mono small mb-4 d-none"></div>
 
         <div class="row g-4">
@@ -37,7 +43,7 @@
             <div class="col-lg-7">
                 <div class="profile-card">
                     <h5 class="fw-bold mb-1">Hồ Sơ Tài Khoản</h5>
-                    <p class="font-mono small text-muted mb-4">Thông tin dùng cho đặt bánh và giao hàng</p>
+                    <p class="font-mono small text-muted mb-4">Tên đăng nhập không đổi được, bạn chỉ cập nhật số điện thoại</p>
 
                     <form id="profileInfoForm" action="${pageContext.request.contextPath}/profile" method="post" class="font-mono small">
                         <input type="hidden" name="action" value="updateInfo">
@@ -47,24 +53,19 @@
                                 <label class="form-label fw-bold mb-1">Họ và tên</label>
                                 <input type="text" name="fullName" id="pfFullName" class="form-control form-control-mono"
                                        value="${not empty sessionScope.account ? sessionScope.account.fullName : ''}"
-                                       placeholder="Nhập họ và tên..." required>
+                                       placeholder="Nhập họ và tên..." minlength="2" maxlength="50" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold mb-1">Số điện thoại</label>
                                 <input type="text" name="phone" id="pfPhone" class="form-control form-control-mono"
                                        value="${not empty sessionScope.account ? sessionScope.account.phone : ''}"
+                                       pattern="0[0-9]{9}" maxlength="10" title="Đúng 10 chữ số, bắt đầu bằng 0"
                                        placeholder="Nhập số điện thoại..." required>
                             </div>
                             <div class="col-12">
                                 <label class="form-label fw-bold mb-1">Email (không đổi)</label>
                                 <input type="email" class="form-control form-control-mono"
                                        value="${not empty sessionScope.account ? sessionScope.account.email : 'user@dolcelemaire.vn'}" readonly>
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label fw-bold mb-1">Địa chỉ giao hàng mặc định</label>
-                                <input type="text" name="address" id="pfAddress" class="form-control form-control-mono"
-                                       value="${not empty sessionScope.account ? sessionScope.account.address : ''}"
-                                       placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố...">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold mb-1">Vai trò</label>
@@ -121,48 +122,6 @@
 
     <script src="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/common/utils.js"></script>
-    <script src="${pageContext.request.contextPath}/assets/js/user/user-common.js"></script>
-    <script>
-        (function () {
-            var alertEl = document.getElementById('profileAlert');
-            var hasSessionAccount = '${not empty sessionScope.account}' === 'true';
-
-            function showAlert(msg, isError) {
-                alertEl.textContent = msg;
-                alertEl.classList.remove('d-none');
-                if (isError) {
-                    alertEl.style.background = '#f6e2e2';
-                    alertEl.style.border = '1px solid #c98a8a';
-                    alertEl.style.color = '#a61b1b';
-                } else {
-                    alertEl.style.background = '#e3efe6';
-                    alertEl.style.border = '1px solid #7dad87';
-                    alertEl.style.color = '#1f542b';
-                }
-            }
-
-            if (!hasSessionAccount) {
-                document.getElementById('profileInfoForm').addEventListener('submit', function (e) {
-                    e.preventDefault();
-                    showAlert('Đã lưu thông tin cá nhân thành công.', false);
-                });
-            }
-
-            document.getElementById('changePassForm').addEventListener('submit', function (e) {
-                var newP = document.getElementById('pfNewPass').value;
-                var confP = document.getElementById('pfConfirmPass').value;
-                if (newP !== confP) {
-                    e.preventDefault();
-                    showAlert('Mật khẩu xác nhận không khớp với mật khẩu mới.', true);
-                    return;
-                }
-                if (!hasSessionAccount) {
-                    e.preventDefault();
-                    e.target.reset();
-                    showAlert('Đã cập nhật mật khẩu mới thành công.', false);
-                }
-            });
-        })();
-    </script>
+    <script src="${pageContext.request.contextPath}/assets/js/user/user-pages.js"></script>
 </body>
 </html>

@@ -34,6 +34,19 @@
                     </div>
                 </div>
 
+                <c:if test="${not empty sessionScope.flashSuccess}">
+                    <div class="alert rounded-0 font-mono mb-4" style="background: #e3efe6; border: 1px solid #7dad87; color: #1f542b; font-size: 0.85rem;">
+                        <c:out value="${sessionScope.flashSuccess}" />
+                    </div>
+                    <c:remove var="flashSuccess" scope="session" />
+                </c:if>
+                <c:if test="${not empty sessionScope.flashError}">
+                    <div class="alert rounded-0 font-mono mb-4" style="background: #f6e2e2; border: 1px solid #c98a8a; color: #7d2323; font-size: 0.85rem;">
+                        <c:out value="${sessionScope.flashError}" />
+                    </div>
+                    <c:remove var="flashError" scope="session" />
+                </c:if>
+
                 <div class="editorial-card">
                     <div class="table-responsive">
                         <table class="table table-borderless table-editorial mb-0">
@@ -43,113 +56,53 @@
                                     <th>Họ tên</th>
                                     <th>Email</th>
                                     <th>Số điện thoại</th>
-                                    <th>Địa chỉ</th>
                                     <th>Vai trò</th>
                                     <th>Trạng thái</th>
+                                    <th>Số đơn hàng</th>
                                     <th>Ngày tham gia</th>
                                     <th class="text-end">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <c:choose>
-                                    <c:when test="${not empty requestScope.users}">
-                                        <c:forEach var="u" items="${requestScope.users}">
-                                            <tr class="user-row"
-                                                data-search="${u.fullName} ${u.email} ${u.phone}"
-                                                data-role="${u.role}">
-                                                <td class="font-mono">#${u.userId}</td>
-                                                <td class="fw-semibold">${u.fullName}</td>
-                                                <td class="font-mono" style="font-size: 0.85rem;">${u.email}</td>
-                                                <td class="font-mono" style="font-size: 0.85rem;">${empty u.phone ? '—' : u.phone}</td>
-                                                <td style="max-width: 240px;">${empty u.address ? '—' : u.address}</td>
-                                                <td>
-                                                    <span class="role-badge ${u.role == 'admin' ? 'role-admin' : 'role-user'}">
-                                                        ${u.role}
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <span class="role-badge">Hoạt động</span>
-                                                </td>
-                                                <td class="font-mono" style="font-size: 0.84rem;">
-                                                    <fmt:formatDate value="${u.createdAt}" pattern="dd/MM/yyyy" />
-                                                </td>
-                                                <td class="text-end">
-                                                    <c:if test="${u.role != 'admin'}">
-                                                        <button type="button" class="btn btn-sm btn-outline-dark rounded-0 font-mono toggle-lock-btn" style="font-size: 0.76rem;">Khóa</button>
-                                                    </c:if>
-                                                </td>
-                                            </tr>
-                                        </c:forEach>
-                                    </c:when>
-                                    <c:otherwise>
-                                        <tr class="user-row" data-search="Quản trị Dolce Lemaire admin@dolcelemaire.vn 0909000111" data-role="admin">
-                                            <td class="font-mono">#1</td>
-                                            <td class="fw-semibold">Quản trị Dolce Lemaire</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">admin@dolcelemaire.vn</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">0909000111</td>
-                                            <td>12 Nguyễn Huệ, Q.1, TP.HCM</td>
-                                            <td><span class="role-badge role-admin">admin</span></td>
-                                            <td><span class="role-badge" style="background: #e3efe6; border-color: #7dad87; color: #1f542b;">Hoạt động</span></td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">01/11/2026</td>
-                                            <td class="text-end font-mono text-muted" style="font-size: 0.78rem;">Mặc định</td>
-                                        </tr>
-                                        <tr class="user-row" data-search="Nguyễn Minh Anh minhanh@gmail.com 0901234567" data-role="user">
-                                            <td class="font-mono">#2</td>
-                                            <td class="fw-semibold">Nguyễn Minh Anh</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">minhanh@gmail.com</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">0901234567</td>
-                                            <td>45 Lê Lợi, Q.1, TP.HCM</td>
-                                            <td><span class="role-badge role-user">user</span></td>
-                                            <td class="user-status-cell"><span class="role-badge" style="background: #e3efe6; border-color: #7dad87; color: #1f542b;">Hoạt động</span></td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">15/11/2026</td>
-                                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-dark rounded-0 font-mono toggle-lock-btn" style="font-size: 0.76rem;">Khóa</button></td>
-                                        </tr>
-                                        <tr class="user-row" data-search="Trần Thảo Vy thaovy@gmail.com 0912345678" data-role="user">
-                                            <td class="font-mono">#3</td>
-                                            <td class="fw-semibold">Trần Thảo Vy</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">thaovy@gmail.com</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">0912345678</td>
-                                            <td>88 Pasteur, Q.3, TP.HCM</td>
-                                            <td><span class="role-badge role-user">user</span></td>
-                                            <td class="user-status-cell"><span class="role-badge" style="background: #e3efe6; border-color: #7dad87; color: #1f542b;">Hoạt động</span></td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">20/11/2026</td>
-                                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-dark rounded-0 font-mono toggle-lock-btn" style="font-size: 0.76rem;">Khóa</button></td>
-                                        </tr>
-                                        <tr class="user-row" data-search="Lê Hoàng Nam hoangnam@gmail.com 0933456789" data-role="user">
-                                            <td class="font-mono">#4</td>
-                                            <td class="fw-semibold">Lê Hoàng Nam</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">hoangnam@gmail.com</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">0933456789</td>
-                                            <td>102 Hai Bà Trưng, Q.1, TP.HCM</td>
-                                            <td><span class="role-badge role-user">user</span></td>
-                                            <td class="user-status-cell"><span class="role-badge" style="background: #e3efe6; border-color: #7dad87; color: #1f542b;">Hoạt động</span></td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">25/11/2026</td>
-                                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-dark rounded-0 font-mono toggle-lock-btn" style="font-size: 0.76rem;">Khóa</button></td>
-                                        </tr>
-                                        <tr class="user-row" data-search="Phạm Gia Hân giahan@gmail.com 0944567890" data-role="user">
-                                            <td class="font-mono">#5</td>
-                                            <td class="fw-semibold">Phạm Gia Hân</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">giahan@gmail.com</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">0944567890</td>
-                                            <td>19 Thảo Điền, TP. Thủ Đức</td>
-                                            <td><span class="role-badge role-user">user</span></td>
-                                            <td class="user-status-cell"><span class="role-badge" style="background: #e3efe6; border-color: #7dad87; color: #1f542b;">Hoạt động</span></td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">01/12/2026</td>
-                                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-dark rounded-0 font-mono toggle-lock-btn" style="font-size: 0.76rem;">Khóa</button></td>
-                                        </tr>
-                                        <tr class="user-row" data-search="Võ Khánh Linh khanhlinh@gmail.com 0977665544" data-role="user">
-                                            <td class="font-mono">#6</td>
-                                            <td class="fw-semibold">Võ Khánh Linh</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">khanhlinh@gmail.com</td>
-                                            <td class="font-mono" style="font-size: 0.85rem;">0977665544</td>
-                                            <td>77 Nguyễn Thị Minh Khai, Q.3, TP.HCM</td>
-                                            <td><span class="role-badge role-user">user</span></td>
-                                            <td class="user-status-cell"><span class="role-badge" style="background: #e3efe6; border-color: #7dad87; color: #1f542b;">Hoạt động</span></td>
-                                            <td class="font-mono" style="font-size: 0.84rem;">05/12/2026</td>
-                                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-dark rounded-0 font-mono toggle-lock-btn" style="font-size: 0.76rem;">Khóa</button></td>
-                                        </tr>
-                                    </c:otherwise>
-                                </c:choose>
+                                <c:forEach var="u" items="${requestScope.users}">
+                                    <tr class="user-row"
+                                        data-search="${u.fullName} ${u.email} ${u.phone}"
+                                        data-role="${u.role}">
+                                        <td class="font-mono">#${u.id}</td>
+                                        <td class="fw-semibold">${u.fullName}</td>
+                                        <td class="font-mono" style="font-size: 0.85rem;">${u.email}</td>
+                                        <td class="font-mono" style="font-size: 0.85rem;">${empty u.phone ? '—' : u.phone}</td>
+                                        <td>
+                                            <span class="role-badge ${u.role == 'admin' ? 'role-admin' : 'role-user'}">
+                                                ${u.role}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <c:choose>
+                                                <c:when test="${u.active}">
+                                                    <span class="role-badge" style="background: #e3efe6; border-color: #7dad87; color: #1f542b;">Hoạt động</span>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <span class="role-badge" style="background: #f6e2e2; border-color: #c98a8a; color: #7d2323;">Đã khóa</span>
+                                                </c:otherwise>
+                                            </c:choose>
+                                        </td>
+                                        <td class="font-mono">${u.orderCount} đơn</td>
+                                        <td class="font-mono" style="font-size: 0.84rem;">
+                                            <fmt:formatDate value="${u.createdAt}" pattern="dd/MM/yyyy" />
+                                        </td>
+                                        <td class="text-end">
+                                            <c:if test="${u.role != 'admin'}">
+                                                <form action="${pageContext.request.contextPath}/admin/users" method="post" class="d-inline">
+                                                    <input type="hidden" name="userId" value="${u.id}">
+                                                    <button type="submit" class="btn-outline-rect">
+                                                        ${u.active ? 'Khóa' : 'Mở khóa'}
+                                                    </button>
+                                                </form>
+                                            </c:if>
+                                        </td>
+                                    </tr>
+                                </c:forEach>
                             </tbody>
                         </table>
                     </div>
@@ -170,51 +123,6 @@
     <script src="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/common/utils.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/admin/admin-common.js"></script>
-    <script>
-        (function () {
-            var searchInput = document.getElementById('userSearch');
-            var roleFilter = document.getElementById('roleFilter');
-
-            var pager = BakeryAdmin.initTablePagination({
-                pageSize: 10,
-                rowSelector: '.user-row',
-                emptyMsgId: 'emptyUsersMsg',
-                infoId: 'usersPaginationInfo',
-                controlsId: 'usersPaginationControls',
-                noun: 'tài khoản',
-                filterFn: function (row) {
-                    var q = (searchInput.value || '').trim().toLowerCase();
-                    var rl = roleFilter.value;
-                    var text = (row.getAttribute('data-search') || '').toLowerCase();
-                    var rowRl = row.getAttribute('data-role') || '';
-                    return (!q || text.indexOf(q) !== -1) && (rl === 'all' || rowRl === rl);
-                }
-            });
-
-            searchInput.addEventListener('input', pager.resetAndRender);
-            roleFilter.addEventListener('change', pager.resetAndRender);
-
-            document.querySelectorAll('.toggle-lock-btn').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    var row = btn.closest('tr');
-                    var statusCell = row.querySelector('.user-status-cell');
-                    var isLocked = btn.textContent.trim() === 'Mở khóa';
-                    if (isLocked) {
-                        btn.textContent = 'Khóa';
-                        if (statusCell) {
-                            statusCell.innerHTML = '<span class="role-badge" style="background: #e3efe6; border-color: #7dad87; color: #1f542b;">Hoạt động</span>';
-                        }
-                    } else {
-                        btn.textContent = 'Mở khóa';
-                        if (statusCell) {
-                            statusCell.innerHTML = '<span class="role-badge" style="background: #f6e2e2; border-color: #c98a8a; color: #7d2323;">Đã khóa</span>';
-                        }
-                    }
-                });
-            });
-
-            pager.render();
-        })();
-    </script>
+    <script src="${pageContext.request.contextPath}/assets/js/admin/admin-pages.js"></script>
 </body>
 </html>
