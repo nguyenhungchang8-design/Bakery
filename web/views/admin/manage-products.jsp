@@ -1,5 +1,10 @@
 <%@ page contentType="text/html" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%-- Dữ liệu lấy từ AdminProductServlet (/admin/products). Mở trực tiếp file JSP thì chuyển sang servlet. --%>
+<c:if test="${empty requestScope.productsLoaded}">
+    <c:redirect url="/admin/products" />
+</c:if>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -11,6 +16,8 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin/admin.css">
 </head>
 <body>
+    <c:set var="ctx" value="${pageContext.request.contextPath}" />
+    <c:set var="defaultImg" value="${ctx}/picture/products/classic-vanilla-cake.png" />
     <div class="container-fluid">
         <div class="row">
             <jsp:include page="/views/layout/admin-sidebar.jsp">
@@ -21,50 +28,69 @@
                 <h2 class="fw-bold mb-1">Quản Lý Sản Phẩm &amp; Danh Mục</h2>
                 <p class="font-mono small text-muted mb-4">Quản lý danh mục bánh (`categories`) và sản phẩm kèm tùy chọn (`products`)</p>
 
+                <c:if test="${not empty requestScope.flashSuccess}">
+                    <div class="alert alert-success rounded-0 font-mono small py-2" role="alert"><c:out value="${requestScope.flashSuccess}" /></div>
+                </c:if>
+                <c:if test="${not empty requestScope.flashError}">
+                    <div class="alert alert-danger rounded-0 font-mono small py-2" role="alert"><c:out value="${requestScope.flashError}" /></div>
+                </c:if>
+
                 <!-- Tabs chuyển đổi Sản phẩm / Danh mục -->
                 <div class="d-flex gap-2 mb-4">
-                    <button type="button" class="tab-btn active" id="tabBtnProducts" onclick="switchPanel('products')">
-                        Sản phẩm (<span id="prodTabCount">0</span>)
+                    <button type="button" class="tab-btn ${activeTab eq 'products' ? 'active' : ''}" id="tabBtnProducts" onclick="switchPanel('products')">
+                        Sản phẩm (${products.size()})
                     </button>
-                    <button type="button" class="tab-btn" id="tabBtnCategories" onclick="switchPanel('categories')">
-                        Danh mục (<span id="catTabCount">0</span>)
+                    <button type="button" class="tab-btn ${activeTab eq 'categories' ? 'active' : ''}" id="tabBtnCategories" onclick="switchPanel('categories')">
+                        Danh mục (${categories.size()})
                     </button>
                 </div>
 
                 <!-- PANEL 1: SẢN PHẨM -->
-                <div id="panelProducts">
-                    <form onsubmit="addAdminProd(event)" class="border p-3 mb-4 font-mono small" style="background: #f0ede6; border-color: #dcd6ca !important;">
+                <div id="panelProducts" class="${activeTab eq 'products' ? '' : 'd-none'}">
+                    <form action="${ctx}/admin/products" method="post" enctype="multipart/form-data"
+                          class="border p-3 mb-4 font-mono small" style="background: #f0ede6; border-color: #dcd6ca !important;">
+                        <input type="hidden" name="action" value="create">
                         <div class="row g-2 align-items-center">
                             <div class="col-md-3">
-                                <input type="text" id="pName" class="form-control form-control-sm form-control-mono" placeholder="Tên sản phẩm..." required>
+                                <input type="text" name="name" maxlength="200" class="form-control form-control-sm form-control-mono" placeholder="Tên sản phẩm..." required>
                             </div>
                             <div class="col-md-2">
-                                <select id="pCat" class="form-select form-select-sm form-control-mono"></select>
+                                <select name="categoryId" class="form-select form-select-sm form-control-mono" required>
+                                    <c:forEach var="c" items="${categories}">
+                                        <option value="${c.id}"><c:out value="${c.name}" /></option>
+                                    </c:forEach>
+                                </select>
                             </div>
                             <div class="col-md-2">
-                                <input type="number" id="pPrice" class="form-control form-control-sm form-control-mono" placeholder="Giá (VNĐ)" required>
+                                <input type="number" name="price" min="0" step="1000" class="form-control form-control-sm form-control-mono" placeholder="Giá (VNĐ)" required>
                             </div>
                             <div class="col-md-1">
-                                <input type="number" id="pStock" class="form-control form-control-sm form-control-mono" placeholder="Kho" value="20">
+                                <input type="number" name="stock" min="0" class="form-control form-control-sm form-control-mono" placeholder="Kho" value="20">
                             </div>
                             <div class="col-md-3">
-                                <input type="text" id="pOpts" class="form-control form-control-sm form-control-mono" placeholder="Tùy chọn (cách nhau dấu phẩy)">
+                                <input type="text" name="options" maxlength="200" class="form-control form-control-sm form-control-mono" placeholder="Tùy chọn (cách nhau dấu phẩy)">
                             </div>
                             <div class="col-md-1">
                                 <button type="submit" class="btn-dark-rect w-100">+ Thêm</button>
                             </div>
                             <div class="col-md-5">
-                                <input type="file" id="pImgFile" accept="image/*" class="form-control form-control-sm form-control-mono" title="Chọn ảnh bánh từ máy">
+                                <input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp" class="form-control form-control-sm form-control-mono" title="Chọn ảnh bánh từ máy (tối đa 5MB)">
+                            </div>
+                            <div class="col-md-7">
+                                <input type="text" name="description" class="form-control form-control-sm form-control-mono" placeholder="Mô tả sản phẩm (không bắt buộc)">
                             </div>
                         </div>
                     </form>
 
                     <div class="d-flex flex-wrap gap-2 mb-3">
-                        <input type="text" id="prodSearch" class="form-control form-control-sm form-control-mono" style="max-width: 240px;" placeholder="Tìm sản phẩm..." oninput="prodPage=1; renderProds();">
-                        <select id="prodCatFilter" class="form-select form-select-sm form-control-mono" style="max-width: 210px;" onchange="prodPage=1; renderProds();">
+                        <input type="text" id="prodSearch" class="form-control form-control-sm form-control-mono" style="max-width: 240px;" placeholder="Tìm sản phẩm...">
+                        <select id="prodCatFilter" class="form-select form-select-sm form-control-mono" style="max-width: 210px;">
                             <option value="all">Tất cả danh mục</option>
+                            <c:forEach var="c" items="${categories}">
+                                <option value="${c.id}"><c:out value="${c.name}" /></option>
+                            </c:forEach>
                         </select>
-                        <select id="prodStockFilter" class="form-select form-select-sm form-control-mono" style="max-width: 190px;" onchange="prodPage=1; renderProds();">
+                        <select id="prodStockFilter" class="form-select form-select-sm form-control-mono" style="max-width: 190px;">
                             <option value="all">Tất cả tồn kho</option>
                             <option value="low">Sắp hết (1 - 14)</option>
                             <option value="out">Hết hàng (0)</option>
@@ -86,8 +112,53 @@
                                     <th class="text-end">Thao tác</th>
                                 </tr>
                             </thead>
-                            <tbody id="prodBody"></tbody>
+                            <tbody id="prodBody">
+                                <c:forEach var="p" items="${products}">
+                                    <tr class="prod-row"
+                                        data-name="<c:out value='${p.name}' />"
+                                        data-cat="${p.categoryId}"
+                                        data-stock="${p.stock}">
+                                        <td>#${p.id}</td>
+                                        <td><img class="prod-thumb" src="${ctx}${empty p.imageUrl ? '/picture/products/classic-vanilla-cake.png' : p.imageUrl}" alt="<c:out value='${p.name}' />" onerror="this.onerror=null;this.src='${ctx}/picture/products/classic-vanilla-cake.png';"></td>
+                                        <td class="fw-bold"><c:out value="${p.name}" /></td>
+                                        <td><c:out value="${p.categoryName}" /></td>
+                                        <td class="text-muted"><c:out value="${empty p.options ? '-' : p.options}" /></td>
+                                        <td><fmt:formatNumber value="${p.price}" type="number" maxFractionDigits="0" />₫</td>
+                                        <td>
+                                            <c:choose>
+                                                <c:when test="${p.stock <= 0}"><span class="stock-pill stock-out">0</span></c:when>
+                                                <c:when test="${p.stock <= 14}"><span class="stock-pill stock-low">${p.stock}</span></c:when>
+                                                <c:otherwise><span class="stock-pill stock-ok">${p.stock}</span></c:otherwise>
+                                            </c:choose>
+                                        </td>
+                                        <td>
+                                            <c:choose>
+                                                <c:when test="${p.active}"><span class="badge bg-success rounded-0 status-badge">Đang bán</span></c:when>
+                                                <c:otherwise><span class="badge bg-secondary rounded-0 status-badge">Đã ẩn</span></c:otherwise>
+                                            </c:choose>
+                                        </td>
+                                        <td class="text-end" style="white-space:nowrap;">
+                                            <button type="button" class="btn-outline-rect me-1 js-restock"
+                                                    data-id="${p.id}" data-name="<c:out value='${p.name}' />" data-stock="${p.stock}">+ Kho</button>
+                                            <button type="button" class="btn-outline-rect me-1 js-edit-prod"
+                                                    data-id="${p.id}"
+                                                    data-name="<c:out value='${p.name}' />"
+                                                    data-cat="${p.categoryId}"
+                                                    data-price="${p.price.toBigInteger()}"
+                                                    data-stock="${p.stock}"
+                                                    data-options="<c:out value='${p.options}' />"
+                                                    data-desc="<c:out value='${p.description}' />">Sửa</button>
+                                            <form action="${ctx}/admin/products" method="post" class="d-inline">
+                                                <input type="hidden" name="action" value="toggle">
+                                                <input type="hidden" name="id" value="${p.id}">
+                                                <button type="submit" class="btn-outline-rect">${p.active ? 'Ẩn' : 'Hiện'}</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                </c:forEach>
+                            </tbody>
                         </table>
+                        <div id="prodEmpty" class="d-none text-center text-muted py-4 font-mono small">Không có sản phẩm phù hợp.</div>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center mt-4 font-mono small">
@@ -97,14 +168,12 @@
                 </div>
 
                 <!-- PANEL 2: DANH MỤC -->
-                <div id="panelCategories" class="d-none">
-                    <form onsubmit="addAdminCat(event)" class="border p-3 mb-4 font-mono small" style="background: #f0ede6; border-color: #dcd6ca !important;">
+                <div id="panelCategories" class="${activeTab eq 'categories' ? '' : 'd-none'}">
+                    <form action="${ctx}/admin/categories" method="post" class="border p-3 mb-4 font-mono small" style="background: #f0ede6; border-color: #dcd6ca !important;">
+                        <input type="hidden" name="action" value="create">
                         <div class="row g-2">
-                            <div class="col-md-4">
-                                <input type="text" id="cName" class="form-control form-control-sm form-control-mono" placeholder="Tên danh mục mới (VD: Bánh Mùa Thu)..." required>
-                            </div>
-                            <div class="col-md-6">
-                                <input type="text" id="cDesc" class="form-control form-control-sm form-control-mono" placeholder="Mô tả ngắn cho danh mục...">
+                            <div class="col-md-10">
+                                <input type="text" name="name" maxlength="100" class="form-control form-control-sm form-control-mono" placeholder="Tên danh mục mới (VD: Bánh Mùa Thu)..." required>
                             </div>
                             <div class="col-md-2">
                                 <button type="submit" class="btn-dark-rect w-100">+ Thêm danh mục</button>
@@ -113,7 +182,7 @@
                     </form>
 
                     <div class="mb-3" style="max-width: 280px;">
-                        <input type="text" id="catSearch" class="form-control form-control-sm form-control-mono" placeholder="Tìm danh mục..." oninput="catPage=1; renderCats();">
+                        <input type="text" id="catSearch" class="form-control form-control-sm form-control-mono" placeholder="Tìm danh mục...">
                     </div>
 
                     <div class="table-responsive border" style="border-color: #dcd6ca !important; background: #f0ede6;">
@@ -122,13 +191,32 @@
                                 <tr>
                                     <th>ID</th>
                                     <th>Tên danh mục</th>
-                                    <th>Mô tả</th>
+                                    <th>Slug</th>
                                     <th>Số sản phẩm</th>
                                     <th class="text-end">Thao tác</th>
                                 </tr>
                             </thead>
-                            <tbody id="catBody"></tbody>
+                            <tbody id="catBody">
+                                <c:forEach var="c" items="${categories}">
+                                    <tr class="cat-row" data-search="<c:out value='${c.name} ${c.slug}' />">
+                                        <td>#${c.id}</td>
+                                        <td class="fw-bold"><c:out value="${c.name}" /></td>
+                                        <td class="text-muted"><c:out value="${c.slug}" /></td>
+                                        <td>${c.productCount}</td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn-outline-rect me-1 js-edit-cat"
+                                                    data-id="${c.id}"
+                                                    data-name="<c:out value='${c.name}' />">Sửa</button>
+                                            <button type="button" class="btn-danger-rect js-delete-cat"
+                                                    data-id="${c.id}"
+                                                    data-name="<c:out value='${c.name}' />"
+                                                    data-count="${c.productCount}">Xóa</button>
+                                        </td>
+                                    </tr>
+                                </c:forEach>
+                            </tbody>
                         </table>
+                        <div id="catEmpty" class="d-none text-center text-muted py-4 font-mono small">Không có danh mục phù hợp.</div>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center mt-4 font-mono small">
@@ -148,13 +236,14 @@
                     <h5 class="modal-title fw-bold font-mono">Nhập thêm bánh vào kho</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <form onsubmit="submitRestock(event)">
+                <form action="${ctx}/admin/products" method="post">
+                    <input type="hidden" name="action" value="restock">
                     <div class="modal-body font-mono small">
-                        <input type="hidden" id="restockProdId">
+                        <input type="hidden" name="id" id="restockProdId">
                         <div class="mb-2">Sản phẩm: <strong id="restockProdName"></strong></div>
                         <div class="mb-3 text-muted">Tồn kho hiện tại: <strong id="restockCurrentStock" class="text-dark">0</strong></div>
                         <label class="form-label mb-1 fw-bold">Số lượng nhập thêm</label>
-                        <input type="number" id="restockQtyInput" class="form-control form-control-sm form-control-mono mb-2" min="1" value="10" required>
+                        <input type="number" name="quantity" id="restockQtyInput" class="form-control form-control-sm form-control-mono mb-2" min="1" value="10" required>
                         <div class="d-flex gap-1">
                             <button type="button" class="btn-outline-rect" onclick="document.getElementById('restockQtyInput').value=5">+5</button>
                             <button type="button" class="btn-outline-rect" onclick="document.getElementById('restockQtyInput').value=10">+10</button>
@@ -179,14 +268,17 @@
                     <h5 class="modal-title fw-bold font-mono">Xác nhận xóa danh mục</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body font-mono small text-center py-4">
-                    <input type="hidden" id="deleteCatId">
-                    Bạn chắc chắn muốn xóa danh mục <strong id="deleteCatName"></strong>?
-                </div>
-                <div class="modal-footer justify-content-center gap-2 border-top" style="border-color: #cfc6b8 !important;">
-                    <button type="button" class="btn-outline-rect" data-bs-dismiss="modal">Hủy</button>
-                    <button type="button" class="btn-danger-rect" onclick="confirmDeleteCat()">Xác nhận xóa</button>
-                </div>
+                <form action="${ctx}/admin/categories" method="post">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="id" id="deleteCatId">
+                    <div class="modal-body font-mono small text-center py-4">
+                        Bạn chắc chắn muốn xóa danh mục <strong id="deleteCatName"></strong>?
+                    </div>
+                    <div class="modal-footer justify-content-center gap-2 border-top" style="border-color: #cfc6b8 !important;">
+                        <button type="button" class="btn-outline-rect" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn-danger-rect">Xác nhận xóa</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -215,34 +307,43 @@
                     <h5 class="modal-title fw-bold font-mono">Sửa sản phẩm</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <form onsubmit="saveEditProd(event)">
+                <form action="${ctx}/admin/products" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="action" value="update">
                     <div class="modal-body font-mono small">
-                        <input type="hidden" id="editProdId">
+                        <input type="hidden" name="id" id="editProdId">
                         <div class="mb-2">
                             <label class="form-label mb-1">Tên bánh</label>
-                            <input type="text" id="editProdName" class="form-control form-control-sm form-control-mono" required>
+                            <input type="text" name="name" id="editProdName" maxlength="200" class="form-control form-control-sm form-control-mono" required>
                         </div>
                         <div class="mb-2">
                             <label class="form-label mb-1">Danh mục</label>
-                            <select id="editProdCat" class="form-select form-select-sm form-control-mono"></select>
+                            <select name="categoryId" id="editProdCat" class="form-select form-select-sm form-control-mono">
+                                <c:forEach var="c" items="${categories}">
+                                    <option value="${c.id}"><c:out value="${c.name}" /></option>
+                                </c:forEach>
+                            </select>
                         </div>
                         <div class="row g-2 mb-2">
                             <div class="col-6">
                                 <label class="form-label mb-1">Giá (VNĐ)</label>
-                                <input type="number" id="editProdPrice" class="form-control form-control-sm form-control-mono" required>
+                                <input type="number" name="price" id="editProdPrice" min="0" class="form-control form-control-sm form-control-mono" required>
                             </div>
                             <div class="col-6">
                                 <label class="form-label mb-1">Tồn kho</label>
-                                <input type="number" id="editProdStock" class="form-control form-control-sm form-control-mono" required>
+                                <input type="number" name="stock" id="editProdStock" min="0" class="form-control form-control-sm form-control-mono" required>
                             </div>
                         </div>
                         <div class="mb-2">
                             <label class="form-label mb-1">Tùy chọn (options)</label>
-                            <input type="text" id="editProdOpts" class="form-control form-control-sm form-control-mono">
+                            <input type="text" name="options" id="editProdOpts" maxlength="200" class="form-control form-control-sm form-control-mono">
                         </div>
                         <div class="mb-2">
-                            <label class="form-label mb-1">Đường dẫn ảnh</label>
-                            <input type="text" id="editProdImg" class="form-control form-control-sm form-control-mono">
+                            <label class="form-label mb-1">Mô tả</label>
+                            <input type="text" name="description" id="editProdDesc" class="form-control form-control-sm form-control-mono">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label mb-1">Đổi ảnh (bỏ trống để giữ ảnh cũ)</label>
+                            <input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp" class="form-control form-control-sm form-control-mono">
                         </div>
                     </div>
                     <div class="modal-footer border-top" style="border-color: #cfc6b8 !important;">
@@ -262,16 +363,13 @@
                     <h5 class="modal-title fw-bold font-mono">Sửa danh mục</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <form onsubmit="saveEditCat(event)">
+                <form action="${ctx}/admin/categories" method="post">
+                    <input type="hidden" name="action" value="update">
                     <div class="modal-body font-mono small">
-                        <input type="hidden" id="editCatId">
+                        <input type="hidden" name="id" id="editCatId">
                         <div class="mb-2">
                             <label class="form-label mb-1">Tên danh mục</label>
-                            <input type="text" id="editCatName" class="form-control form-control-sm form-control-mono" required>
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label mb-1">Mô tả</label>
-                            <input type="text" id="editCatDesc" class="form-control form-control-sm form-control-mono">
+                            <input type="text" name="name" id="editCatName" maxlength="100" class="form-control form-control-sm form-control-mono" required>
                         </div>
                     </div>
                     <div class="modal-footer border-top" style="border-color: #cfc6b8 !important;">
@@ -283,345 +381,100 @@
         </div>
     </div>
 
-    <script src="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.bundle.min.js"></script>
-    <script src="${pageContext.request.contextPath}/assets/js/common/utils.js"></script>
-    <script src="${pageContext.request.contextPath}/assets/js/admin/admin-common.js"></script>
+    <script src="${ctx}/assets/bootstrap/bootstrap.bundle.min.js"></script>
+    <script src="${ctx}/assets/js/common/utils.js"></script>
+    <script src="${ctx}/assets/js/admin/admin-common.js"></script>
     <script>
-        const ADMIN_CATS = [
-            { id: 1, name: 'Bánh Kem & Bánh Ngọt', desc: 'Bánh kem sinh nhật, bánh tầng và bánh lạnh thủ công' },
-            { id: 2, name: 'Bánh Su & Tart', desc: 'Bánh su kem, tart trái cây và bánh ngàn lớp Pháp' },
-            { id: 3, name: 'Bánh Mì Thủ Công', desc: 'Bánh mì men tự nhiên, baguette và bánh mì hạt dinh dưỡng' }
-        ];
-
-        const CTX = '${pageContext.request.contextPath}';
-        const DEFAULT_IMG = CTX + '/picture/products/classic-vanilla-cake.png';
-
-        const ADMIN_PRODS = [
-            { id: 1, img: CTX + '/picture/products/chocolate-hazelnut-cake.png', name: 'Bánh Kem Hạt Dẻ Sô-cô-la', cat: 'Bánh Kem & Bánh Ngọt', opts: 'Ganache truyền thống,Hạt dẻ rang', price: 450000, stock: 15, active: true },
-            { id: 2, img: CTX + '/picture/products/classic-vanilla-cake.png', name: 'Bánh Vani Cổ Điển', cat: 'Bánh Kem & Bánh Ngọt', opts: 'Kem bơ trắng,Kem hạt vani', price: 380000, stock: 4, active: true },
-            { id: 3, img: CTX + '/picture/products/lemon-loaf-cake.png', name: 'Bánh Bông Lan Chanh Vàng', cat: 'Bánh Kem & Bánh Ngọt', opts: 'Cỡ 6-inch,Cỡ 8-inch', price: 220000, stock: 30, active: true },
-            { id: 4, img: CTX + '/picture/products/chocolate-eclair.png', name: 'Bánh Su Dài Sô-cô-la', cat: 'Bánh Su & Tart', opts: 'Sô-cô-la đắng,Sô-cô-la sữa', price: 55000, stock: 45, active: true },
-            { id: 5, img: CTX + '/picture/products/berry-danish.png', name: 'Bánh Ngàn Lớp Berry Danish', cat: 'Bánh Su & Tart', opts: 'Dâu tây,Phúc bồn tử', price: 65000, stock: 3, active: true },
-            { id: 6, img: CTX + '/picture/products/almond-croissant.png', name: 'Bánh Sừng Bò Hạnh Nhân', cat: 'Bánh Su & Tart', opts: 'Hạnh nhân lát,Nhân kem', price: 65000, stock: 40, active: true },
-            { id: 7, img: CTX + '/picture/banners/hero-baguette.png', name: 'Bánh Mì Baguette Pháp', cat: 'Bánh Mì Thủ Công', opts: 'Vỏ giòn vừa,Vỏ giòn đậm', price: 65000, stock: 50, active: true },
-            { id: 8, img: CTX + '/picture/banners/hero-seeded.png', name: 'Bánh Mì Hạt Dinh Dưỡng', cat: 'Bánh Mì Thủ Công', opts: 'Nguyên ổ,Cắt lát sẵn', price: 110000, stock: 0, active: true },
-            { id: 9, img: CTX + '/picture/banners/hero-sourdough.png', name: 'Bánh Mì Men Chua Sourdough', cat: 'Bánh Mì Thủ Công', opts: 'Nguyên ổ,Cắt lát sẵn', price: 95000, stock: 22, active: true },
-            { id: 10, img: CTX + '/picture/products/lemon-loaf-cake-hover.jpg', name: 'Bánh Tart Chanh Dây Hoa Cơm Cháy', cat: 'Bánh Su & Tart', opts: 'Cỡ nhỏ,Cỡ vừa', price: 85000, stock: 20, active: true },
-            { id: 11, img: CTX + '/picture/products/berry-danish-hover.jpg', name: 'Bánh Matcha Dâu Tây Shortcake', cat: 'Bánh Kem & Bánh Ngọt', opts: 'Cỡ 6-inch,Cỡ 8-inch', price: 420000, stock: 12, active: true }
-        ];
-
-        function loadSavedStocks() {
-            try {
-                const map = JSON.parse(localStorage.getItem('dolce_product_stocks') || '{}');
-                ADMIN_PRODS.forEach(function (p) {
-                    if (map.hasOwnProperty(p.name)) p.stock = Number(map[p.name]);
-                });
-            } catch (e) {}
-        }
-
-        function saveStocks() {
-            const map = {};
-            ADMIN_PRODS.forEach(function (p) { map[p.name] = p.stock; });
-            localStorage.setItem('dolce_product_stocks', JSON.stringify(map));
-        }
-
-        loadSavedStocks();
-        saveStocks();
-
-        const PAGE_SIZE = 10;
-        let prodPage = 1;
-        let catPage = 1;
+        function $(id) { return document.getElementById(id); }
 
         function switchPanel(panel) {
-            const pProd = document.getElementById('panelProducts');
-            const pCat = document.getElementById('panelCategories');
-            const bProd = document.getElementById('tabBtnProducts');
-            const bCat = document.getElementById('tabBtnCategories');
-            if (panel === 'products') {
-                pProd.classList.remove('d-none');
-                pCat.classList.add('d-none');
-                bProd.classList.add('active');
-                bCat.classList.remove('active');
-            } else {
-                pProd.classList.add('d-none');
-                pCat.classList.remove('d-none');
-                bProd.classList.remove('active');
-                bCat.classList.add('active');
-            }
-        }
-
-        function syncCategorySelects() {
-            const pCat = document.getElementById('pCat');
-            const prodCatFilter = document.getElementById('prodCatFilter');
-            const prevFilter = prodCatFilter.value || 'all';
-
-            pCat.innerHTML = ADMIN_CATS.map(function (c) {
-                return '<option value="' + c.name + '">' + c.name + '</option>';
-            }).join('');
-
-            prodCatFilter.innerHTML = '<option value="all">Tất cả danh mục</option>' +
-                ADMIN_CATS.map(function (c) {
-                    return '<option value="' + c.name + '">' + c.name + '</option>';
-                }).join('');
-
-            prodCatFilter.value = ADMIN_CATS.some(function (c) { return c.name === prevFilter; }) ? prevFilter : 'all';
-            document.getElementById('catTabCount').textContent = String(ADMIN_CATS.length);
-            document.getElementById('prodTabCount').textContent = String(ADMIN_PRODS.length);
+            var isProd = panel === 'products';
+            $('panelProducts').classList.toggle('d-none', !isProd);
+            $('panelCategories').classList.toggle('d-none', isProd);
+            $('tabBtnProducts').classList.toggle('active', isProd);
+            $('tabBtnCategories').classList.toggle('active', !isProd);
         }
 
         function showNotice(msg) {
-            document.getElementById('noticeModalBody').textContent = msg;
-            new bootstrap.Modal(document.getElementById('noticeModal')).show();
+            $('noticeModalBody').textContent = msg;
+            new bootstrap.Modal($('noticeModal')).show();
         }
 
-        function addAdminCat(e) {
-            e.preventDefault();
-            const name = document.getElementById('cName').value.trim();
-            const desc = document.getElementById('cDesc').value.trim() || '-';
-            if (!name) return;
-            if (ADMIN_CATS.some(function (c) { return c.name.toLowerCase() === name.toLowerCase(); })) {
-                showNotice('Danh mục "' + name + '" đã tồn tại.');
-                return;
+        function openModal(id) {
+            bootstrap.Modal.getOrCreateInstance($(id)).show();
+        }
+
+        // ---- Lọc + phân trang (dữ liệu đã render sẵn từ server, lọc phía trình duyệt) ----
+        var prodPager = BakeryAdmin.initTablePagination({
+            rowSelector: '.prod-row', pageSize: 10, noun: 'sản phẩm',
+            emptyMsgId: 'prodEmpty', infoId: 'prodPageInfo', controlsId: 'prodPagination',
+            filterFn: function (row) {
+                var q = $('prodSearch').value.trim().toLowerCase();
+                var cat = $('prodCatFilter').value;
+                var stockF = $('prodStockFilter').value;
+                var stock = Number(row.getAttribute('data-stock'));
+                return row.getAttribute('data-name').toLowerCase().indexOf(q) !== -1 &&
+                       (cat === 'all' || row.getAttribute('data-cat') === cat) &&
+                       (stockF === 'all' || (stockF === 'low' && stock > 0 && stock <= 14) || (stockF === 'out' && stock <= 0));
             }
-            const nextId = ADMIN_CATS.length ? Math.max.apply(null, ADMIN_CATS.map(function (c) { return c.id; })) + 1 : 1;
-            ADMIN_CATS.push({ id: nextId, name: name, desc: desc });
-            e.target.reset();
-            syncCategorySelects();
-            catPage = Math.ceil(ADMIN_CATS.length / PAGE_SIZE);
-            renderCats();
-        }
+        });
+        ['prodSearch'].forEach(function (id) { $(id).addEventListener('input', prodPager.resetAndRender); });
+        ['prodCatFilter', 'prodStockFilter'].forEach(function (id) { $(id).addEventListener('change', prodPager.resetAndRender); });
+        prodPager.render();
 
-        function deleteCat(id) {
-            const cat = ADMIN_CATS.find(function (c) { return c.id === id; });
-            if (!cat) return;
-            const usedCount = ADMIN_PRODS.filter(function (p) { return p.cat === cat.name; }).length;
-            if (usedCount > 0) {
-                showNotice('Không thể xóa danh mục đang có ' + usedCount + ' sản phẩm.');
-                return;
+        var catPager = BakeryAdmin.initTablePagination({
+            rowSelector: '.cat-row', pageSize: 10, noun: 'danh mục',
+            emptyMsgId: 'catEmpty', infoId: 'catPageInfo', controlsId: 'catPagination',
+            filterFn: function (row) {
+                return row.getAttribute('data-search').toLowerCase().indexOf($('catSearch').value.trim().toLowerCase()) !== -1;
             }
-            document.getElementById('deleteCatId').value = id;
-            document.getElementById('deleteCatName').textContent = '"' + cat.name + '"';
-            new bootstrap.Modal(document.getElementById('confirmDeleteCatModal')).show();
-        }
+        });
+        $('catSearch').addEventListener('input', catPager.resetAndRender);
+        catPager.render();
 
-        function confirmDeleteCat() {
-            const id = Number(document.getElementById('deleteCatId').value);
-            const idx = ADMIN_CATS.findIndex(function (c) { return c.id === id; });
-            if (idx !== -1) ADMIN_CATS.splice(idx, 1);
-            bootstrap.Modal.getInstance(document.getElementById('confirmDeleteCatModal')).hide();
-            syncCategorySelects();
-            renderCats();
-        }
-
-        let uploadedImgData = '';
-        document.getElementById('pImgFile').addEventListener('change', function (e) {
-            const file = e.target.files && e.target.files[0];
-            if (!file) { uploadedImgData = ''; return; }
-            const reader = new FileReader();
-            reader.onload = function (ev) { uploadedImgData = ev.target.result || ''; };
-            reader.readAsDataURL(file);
+        // ---- Nút trên từng dòng (đọc data-* của nút bấm) ----
+        document.querySelectorAll('.js-restock').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                $('restockProdId').value = btn.dataset.id;
+                $('restockProdName').textContent = btn.dataset.name;
+                $('restockCurrentStock').textContent = btn.dataset.stock;
+                $('restockQtyInput').value = '10';
+                openModal('restockModal');
+            });
         });
 
-        function addAdminProd(e) {
-            e.preventDefault();
-            const nextId = ADMIN_PRODS.length ? Math.max.apply(null, ADMIN_PRODS.map(function (p) { return p.id; })) + 1 : 1;
-            const resolvedImg = uploadedImgData || DEFAULT_IMG;
-            ADMIN_PRODS.unshift({
-                id: nextId,
-                img: resolvedImg,
-                name: document.getElementById('pName').value.trim(),
-                cat: document.getElementById('pCat').value,
-                opts: document.getElementById('pOpts').value.trim() || '-',
-                price: Number(document.getElementById('pPrice').value),
-                stock: Number(document.getElementById('pStock').value) || 10,
-                active: true
+        document.querySelectorAll('.js-edit-prod').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                $('editProdId').value = btn.dataset.id;
+                $('editProdName').value = btn.dataset.name;
+                $('editProdCat').value = btn.dataset.cat;
+                $('editProdPrice').value = btn.dataset.price;
+                $('editProdStock').value = btn.dataset.stock;
+                $('editProdOpts').value = btn.dataset.options;
+                $('editProdDesc').value = btn.dataset.desc;
+                openModal('editProdModal');
             });
-            uploadedImgData = '';
-            e.target.reset();
-            prodPage = 1;
-            saveStocks();
-            syncCategorySelects();
-            renderProds();
-            renderCats();
-        }
+        });
 
-        function toggleProd(id) {
-            const p = ADMIN_PRODS.find(function (x) { return x.id === id; });
-            if (p) p.active = !p.active;
-            renderProds();
-        }
-
-        function quickRestock(id) {
-            const p = ADMIN_PRODS.find(function (x) { return x.id === id; });
-            if (!p) return;
-            document.getElementById('restockProdId').value = p.id;
-            document.getElementById('restockProdName').textContent = p.name;
-            document.getElementById('restockCurrentStock').textContent = p.stock;
-            document.getElementById('restockQtyInput').value = '10';
-            new bootstrap.Modal(document.getElementById('restockModal')).show();
-        }
-
-        function submitRestock(e) {
-            e.preventDefault();
-            const id = Number(document.getElementById('restockProdId').value);
-            const addNum = Number(document.getElementById('restockQtyInput').value);
-            const p = ADMIN_PRODS.find(function (x) { return x.id === id; });
-            if (p && !isNaN(addNum) && addNum > 0) {
-                p.stock += addNum;
-                saveStocks();
-                renderProds();
-            }
-            bootstrap.Modal.getInstance(document.getElementById('restockModal')).hide();
-        }
-
-        function stockBadge(stock) {
-            if (stock <= 0) {
-                return '<span class="stock-pill stock-out">0</span>';
-            }
-            if (stock <= 14) {
-                return '<span class="stock-pill stock-low">' + stock + '</span>';
-            }
-            return '<span class="stock-pill stock-ok">' + stock + '</span>';
-        }
-
-        function renderProds() {
-            const q = document.getElementById('prodSearch').value.trim().toLowerCase();
-            const catF = document.getElementById('prodCatFilter').value;
-            const stockF = document.getElementById('prodStockFilter').value;
-            const filtered = ADMIN_PRODS.filter(function (p) {
-                const matchName = p.name.toLowerCase().includes(q);
-                const matchCat = (catF === 'all' || p.cat === catF);
-                const matchStock = stockF === 'all' ||
-                    (stockF === 'low' && p.stock > 0 && p.stock <= 14) ||
-                    (stockF === 'out' && p.stock <= 0);
-                return matchName && matchCat && matchStock;
+        document.querySelectorAll('.js-edit-cat').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                $('editCatId').value = btn.dataset.id;
+                $('editCatName').value = btn.dataset.name;
+                openModal('editCatModal');
             });
-            const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1;
-            if (prodPage > totalPages) prodPage = totalPages;
-            const slice = filtered.slice((prodPage - 1) * PAGE_SIZE, prodPage * PAGE_SIZE);
+        });
 
-            document.getElementById('prodBody').innerHTML = slice.map(function (p) {
-                return '<tr>' +
-                    '<td>#' + p.id + '</td>' +
-                    '<td><img class="prod-thumb" src="' + (p.img || DEFAULT_IMG) + '" alt="' + p.name + '"></td>' +
-                    '<td class="fw-bold">' + p.name + '</td>' +
-                    '<td>' + p.cat + '</td>' +
-                    '<td class="text-muted">' + p.opts + '</td>' +
-                    '<td>' + p.price.toLocaleString('vi-VN') + '₫</td>' +
-                    '<td>' + stockBadge(p.stock) + '</td>' +
-                    '<td>' + (p.active ? '<span class="badge bg-success rounded-0 status-badge">Đang bán</span>' : '<span class="badge bg-secondary rounded-0 status-badge">Đã ẩn</span>') + '</td>' +
-                    '<td class="text-end" style="white-space:nowrap;">' +
-                        '<button type="button" class="btn-outline-rect me-1" onclick="quickRestock(' + p.id + ')">+ Kho</button>' +
-                        '<button type="button" class="btn-outline-rect me-1" onclick="openEditProd(' + p.id + ')">Sửa</button>' +
-                        '<button type="button" class="btn-outline-rect" onclick="toggleProd(' + p.id + ')">' + (p.active ? 'Ẩn' : 'Hiện') + '</button>' +
-                    '</td>' +
-                '</tr>';
-            }).join('');
-
-            document.getElementById('prodPageInfo').textContent = 'Trang ' + prodPage + ' / ' + totalPages + ' (' + filtered.length + ' sản phẩm)';
-            let html = '';
-            for (let i = 1; i <= totalPages; i++) {
-                html += '<button type="button" class="page-btn ' + (i === prodPage ? 'active' : '') + '" onclick="prodPage=' + i + '; renderProds();">' + i + '</button>';
-            }
-            document.getElementById('prodPagination').innerHTML = html;
-        }
-
-        function renderCats() {
-            const q = document.getElementById('catSearch').value.trim().toLowerCase();
-            const filtered = ADMIN_CATS.filter(function (c) {
-                return c.name.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q);
+        document.querySelectorAll('.js-delete-cat').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (Number(btn.dataset.count) > 0) {
+                    showNotice('Không thể xóa danh mục đang có ' + btn.dataset.count + ' sản phẩm.');
+                    return;
+                }
+                $('deleteCatId').value = btn.dataset.id;
+                $('deleteCatName').textContent = '"' + btn.dataset.name + '"';
+                openModal('confirmDeleteCatModal');
             });
-            const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1;
-            if (catPage > totalPages) catPage = totalPages;
-            const slice = filtered.slice((catPage - 1) * PAGE_SIZE, catPage * PAGE_SIZE);
-
-            document.getElementById('catBody').innerHTML = slice.map(function (c) {
-                const count = ADMIN_PRODS.filter(function (p) { return p.cat === c.name; }).length;
-                return '<tr>' +
-                    '<td>#' + c.id + '</td>' +
-                    '<td class="fw-bold">' + c.name + '</td>' +
-                    '<td class="text-muted">' + c.desc + '</td>' +
-                    '<td>' + count + '</td>' +
-                    '<td class="text-end">' +
-                        '<button type="button" class="btn-outline-rect me-1" onclick="openEditCat(' + c.id + ')">Sửa</button>' +
-                        '<button type="button" class="btn-danger-rect" onclick="deleteCat(' + c.id + ')">Xóa</button>' +
-                    '</td>' +
-                '</tr>';
-            }).join('');
-
-            document.getElementById('catPageInfo').textContent = 'Trang ' + catPage + ' / ' + totalPages + ' (' + filtered.length + ' danh mục)';
-            let html = '';
-            for (let i = 1; i <= totalPages; i++) {
-                html += '<button type="button" class="page-btn ' + (i === catPage ? 'active' : '') + '" onclick="catPage=' + i + '; renderCats();">' + i + '</button>';
-            }
-            document.getElementById('catPagination').innerHTML = html;
-        }
-
-        function openEditProd(id) {
-            const p = ADMIN_PRODS.find(function (x) { return x.id === id; });
-            if (!p) return;
-            const editCatSel = document.getElementById('editProdCat');
-            editCatSel.innerHTML = ADMIN_CATS.map(function (c) {
-                return '<option value="' + c.name + '">' + c.name + '</option>';
-            }).join('');
-            document.getElementById('editProdId').value = p.id;
-            document.getElementById('editProdName').value = p.name;
-            editCatSel.value = p.cat;
-            document.getElementById('editProdPrice').value = p.price;
-            document.getElementById('editProdStock').value = p.stock;
-            document.getElementById('editProdOpts').value = p.opts;
-            document.getElementById('editProdImg').value = p.img || '';
-            new bootstrap.Modal(document.getElementById('editProdModal')).show();
-        }
-
-        function saveEditProd(e) {
-            e.preventDefault();
-            const id = Number(document.getElementById('editProdId').value);
-            const p = ADMIN_PRODS.find(function (x) { return x.id === id; });
-            if (!p) return;
-            p.name = document.getElementById('editProdName').value.trim();
-            p.cat = document.getElementById('editProdCat').value;
-            p.price = Number(document.getElementById('editProdPrice').value);
-            p.stock = Number(document.getElementById('editProdStock').value);
-            p.opts = document.getElementById('editProdOpts').value.trim() || '-';
-            const imgVal = document.getElementById('editProdImg').value.trim();
-            if (imgVal) p.img = imgVal;
-            bootstrap.Modal.getInstance(document.getElementById('editProdModal')).hide();
-            saveStocks();
-            renderProds();
-            renderCats();
-        }
-
-        function openEditCat(id) {
-            const c = ADMIN_CATS.find(function (x) { return x.id === id; });
-            if (!c) return;
-            document.getElementById('editCatId').value = c.id;
-            document.getElementById('editCatName').value = c.name;
-            document.getElementById('editCatDesc').value = c.desc;
-            new bootstrap.Modal(document.getElementById('editCatModal')).show();
-        }
-
-        function saveEditCat(e) {
-            e.preventDefault();
-            const id = Number(document.getElementById('editCatId').value);
-            const c = ADMIN_CATS.find(function (x) { return x.id === id; });
-            if (!c) return;
-            const oldName = c.name;
-            const newName = document.getElementById('editCatName').value.trim();
-            c.name = newName;
-            c.desc = document.getElementById('editCatDesc').value.trim() || '-';
-            ADMIN_PRODS.forEach(function (p) {
-                if (p.cat === oldName) p.cat = newName;
-            });
-            bootstrap.Modal.getInstance(document.getElementById('editCatModal')).hide();
-            syncCategorySelects();
-            renderCats();
-            renderProds();
-        }
-
-        syncCategorySelects();
-        renderProds();
-        renderCats();
+        });
     </script>
 </body>
 </html>
