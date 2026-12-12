@@ -1,6 +1,10 @@
 <%@ page contentType="text/html" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%-- Trang này lấy dữ liệu từ AdminDashboardServlet (/admin/dashboard). Mở trực tiếp file JSP thì chuyển sang servlet. --%>
+<c:if test="${empty requestScope.dashboardLoaded}">
+    <c:redirect url="/admin/dashboard" />
+</c:if>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -25,7 +29,7 @@
                         <h2 class="fw-bold mb-0" style="letter-spacing: -0.02em;">Tổng Quan Hệ Thống</h2>
                     </div>
                     <div class="font-mono small text-muted mt-2 mt-md-0">
-                        Dữ liệu vận hành BakeryDB
+                        Dữ liệu vận hành BakeryDB · Thu nhập tính theo thanh toán đã thu
                     </div>
                 </div>
 
@@ -35,12 +39,7 @@
                         <div class="kpi-card">
                             <div class="font-mono small text-muted">Doanh thu đã thu</div>
                             <div class="fs-4 fw-bold mt-1" id="kpiTotalRevenue">
-                                <c:choose>
-                                    <c:when test="${not empty requestScope.totalRevenue}">
-                                        <fmt:formatNumber value="${requestScope.totalRevenue}" type="number" maxFractionDigits="0" />₫
-                                    </c:when>
-                                    <c:otherwise>3.460.000₫</c:otherwise>
-                                </c:choose>
+                                <fmt:formatNumber value="${requestScope.totalRevenue}" type="number" maxFractionDigits="0" />₫
                             </div>
                         </div>
                     </div>
@@ -48,7 +47,7 @@
                         <div class="kpi-card">
                             <div class="font-mono small text-muted">Đơn chờ xác nhận</div>
                             <div class="fs-4 fw-bold mt-1">
-                                <c:out value="${not empty requestScope.pendingCount ? requestScope.pendingCount : 2}" />
+                                <c:out value="${requestScope.pendingCount}" />
                             </div>
                         </div>
                     </div>
@@ -56,7 +55,7 @@
                         <div class="kpi-card">
                             <div class="font-mono small text-muted">Tổng sản phẩm</div>
                             <div class="fs-4 fw-bold mt-1">
-                                <c:out value="${not empty requestScope.totalProducts ? requestScope.totalProducts : 11}" />
+                                <c:out value="${requestScope.totalProducts}" />
                             </div>
                         </div>
                     </div>
@@ -64,7 +63,7 @@
                         <div class="kpi-card">
                             <div class="font-mono small text-muted">Khách hàng</div>
                             <div class="fs-4 fw-bold mt-1">
-                                <c:out value="${not empty requestScope.totalUsers ? requestScope.totalUsers : 12}" />
+                                <c:out value="${requestScope.totalUsers}" />
                             </div>
                         </div>
                     </div>
@@ -122,19 +121,19 @@
                                 <div class="font-mono small">
                                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom" style="border-color: var(--line) !important;">
                                         <span>Chờ xác nhận</span>
-                                        <span class="status-pill status-pending"><c:out value="${not empty requestScope.pendingCount ? requestScope.pendingCount : 2}" /> đơn</span>
+                                        <span class="status-pill status-pending"><c:out value="${requestScope.pendingCount}" /> đơn</span>
                                     </div>
                                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom" style="border-color: var(--line) !important;">
                                         <span>Đã xác nhận (Đang làm bánh)</span>
-                                        <span class="status-pill status-confirmed"><c:out value="${not empty requestScope.confirmedCount ? requestScope.confirmedCount : 1}" /> đơn</span>
+                                        <span class="status-pill status-confirmed"><c:out value="${requestScope.confirmedCount}" /> đơn</span>
                                     </div>
                                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom" style="border-color: var(--line) !important;">
                                         <span>Đang giao hàng</span>
-                                        <span class="status-pill status-shipping"><c:out value="${not empty requestScope.shippingCount ? requestScope.shippingCount : 1}" /> đơn</span>
+                                        <span class="status-pill status-shipping"><c:out value="${requestScope.shippingCount}" /> đơn</span>
                                     </div>
                                     <div class="d-flex justify-content-between align-items-center py-2">
                                         <span>Hoàn thành (Đã lưu hóa đơn)</span>
-                                        <span class="status-pill status-completed"><c:out value="${not empty requestScope.completedCount ? requestScope.completedCount : 6}" /> đơn</span>
+                                        <span class="status-pill status-completed"><c:out value="${requestScope.completedCount}" /> đơn</span>
                                     </div>
                                 </div>
                             </div>
@@ -162,49 +161,36 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <c:choose>
-                                <c:when test="${not empty requestScope.recentOrders}">
-                                    <c:forEach var="o" items="${requestScope.recentOrders}">
-                                        <tr>
-                                            <td class="fw-bold">#DL-${o.orderId}</td>
-                                            <td>${o.customerName}</td>
-                                            <td>${o.paymentMethod == 'payos' ? 'QR · Đã thanh toán' : 'Tiền mặt · Thu khi giao'}</td>
-                                            <td><fmt:formatNumber value="${o.totalAmount}" type="number" maxFractionDigits="0" />₫</td>
-                                            <td><span class="status-pill status-${o.status}">${o.status}</span></td>
-                                        </tr>
-                                    </c:forEach>
-                                </c:when>
-                                <c:otherwise>
-                                    <tr>
-                                        <td class="fw-bold">#DL-1025</td>
-                                        <td>Bùi Đức Huy</td>
-                                        <td><span class="status-pill status-completed">QR · Đã thanh toán</span></td>
-                                        <td>410.000₫</td>
-                                        <td><span class="status-pill status-pending">Chờ xác nhận</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-bold">#DL-1024</td>
-                                        <td>Nguyễn Minh Anh</td>
-                                        <td><span class="status-pill status-pending">Tiền mặt · Thu khi giao</span></td>
-                                        <td>680.000₫</td>
-                                        <td><span class="status-pill status-pending">Chờ xác nhận</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-bold">#DL-1023</td>
-                                        <td>Trần Thảo Vy</td>
-                                        <td><span class="status-pill status-completed">QR · Đã thanh toán</span></td>
-                                        <td>920.000₫</td>
-                                        <td><span class="status-pill status-confirmed">Đã xác nhận</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-bold">#DL-1022</td>
-                                        <td>Lê Hoàng Nam</td>
-                                        <td><span class="status-pill status-pending">Tiền mặt · Thu khi giao</span></td>
-                                        <td>540.000₫</td>
-                                        <td><span class="status-pill status-shipping">Đang giao</span></td>
-                                    </tr>
-                                </c:otherwise>
-                            </c:choose>
+                            <c:forEach var="o" items="${requestScope.recentOrders}">
+                                <tr>
+                                    <td class="fw-bold">#DL-${o.id}</td>
+                                    <td><c:out value="${o.customerName}" /></td>
+                                    <td>
+                                        <c:choose>
+                                            <c:when test="${o.paymentMethod == 'payos'}">QR</c:when>
+                                            <c:when test="${o.paymentMethod == 'cash'}">Tiền mặt</c:when>
+                                            <c:otherwise>-</c:otherwise>
+                                        </c:choose>
+                                        · <c:out value="${o.paymentStatus == 'paid' ? 'Đã thanh toán' : 'Chưa thanh toán'}" />
+                                    </td>
+                                    <td><fmt:formatNumber value="${o.totalAmount}" type="number" maxFractionDigits="0" />₫</td>
+                                    <td>
+                                        <span class="status-pill status-${o.status}">
+                                            <c:choose>
+                                                <c:when test="${o.status == 'pending'}">Chờ xác nhận</c:when>
+                                                <c:when test="${o.status == 'confirmed'}">Đã xác nhận</c:when>
+                                                <c:when test="${o.status == 'shipping'}">Đang giao</c:when>
+                                                <c:when test="${o.status == 'completed'}">Hoàn thành</c:when>
+                                                <c:when test="${o.status == 'cancelled'}">Đã hủy</c:when>
+                                                <c:otherwise><c:out value="${o.status}" /></c:otherwise>
+                                            </c:choose>
+                                        </span>
+                                    </td>
+                                </tr>
+                            </c:forEach>
+                            <c:if test="${empty requestScope.recentOrders}">
+                                <tr><td colspan="5" class="text-center text-muted py-4">Chưa có đơn hàng nào.</td></tr>
+                            </c:if>
                         </tbody>
                     </table>
                 </div>
@@ -216,61 +202,37 @@
     <script src="${pageContext.request.contextPath}/assets/js/common/utils.js"></script>
     <script>
         (function () {
+            // Số liệu thu nhập do AdminDashboardServlet/DashboardDAO tính từ bảng payments (status = 'paid')
+            var SERVER_DATA = ${requestScope.chartJson};
+
             var PERIOD_CONFIG = {
                 day: {
                     title: 'Biểu Đồ Thu Nhập Hôm Nay',
                     subtitle: 'Trục ngang: Khung giờ trong ngày · Trục dọc: Thu nhập (VNĐ)',
                     unitStep: 200000,
                     prefix: 'Khung ',
-                    points: [
-                        { label: '08:00', qr: 120000, cash: 65000 },
-                        { label: '10:00', qr: 240000, cash: 180000 },
-                        { label: '12:00', qr: 195000, cash: 110000 },
-                        { label: '14:00', qr: 310000, cash: 220000 },
-                        { label: '16:00', qr: 410000, cash: 290000 },
-                        { label: '18:00', qr: 280000, cash: 165000 }
-                    ]
+                    points: SERVER_DATA.day
                 },
                 week: {
                     title: 'Biểu Đồ Thu Nhập Tuần Này',
                     subtitle: 'Trục ngang: Thứ 2 → Chủ nhật · Trục dọc: Thu nhập (VNĐ)',
                     unitStep: 500000,
                     prefix: '',
-                    points: [
-                        { label: 'Thứ 2', qr: 420000, cash: 260000 },
-                        { label: 'Thứ 3', qr: 380000, cash: 310000 },
-                        { label: 'Thứ 4', qr: 540000, cash: 290000 },
-                        { label: 'Thứ 5', qr: 490000, cash: 340000 },
-                        { label: 'Thứ 6', qr: 680000, cash: 420000 },
-                        { label: 'Thứ 7', qr: 920000, cash: 580000 },
-                        { label: 'CN', qr: 850000, cash: 510000 }
-                    ]
+                    points: SERVER_DATA.week
                 },
                 month: {
                     title: 'Biểu Đồ Thu Nhập Tháng Này',
                     subtitle: 'Trục ngang: 4 tuần trong tháng · Trục dọc: Thu nhập (VNĐ)',
                     unitStep: 1000000,
                     prefix: '',
-                    points: [
-                        { label: 'Tuần 1', qr: 1850000, cash: 1220000 },
-                        { label: 'Tuần 2', qr: 2340000, cash: 1480000 },
-                        { label: 'Tuần 3', qr: 2120000, cash: 1310000 },
-                        { label: 'Tuần 4', qr: 2340000, cash: 1410000 }
-                    ]
+                    points: SERVER_DATA.month
                 },
                 sixMonths: {
                     title: 'Biểu Đồ Thu Nhập 6 Tháng Gần Nhất',
                     subtitle: 'Trục ngang: 6 tháng gần nhất · Trục dọc: Thu nhập (VNĐ)',
                     unitStep: 4000000,
                     prefix: 'Tháng ',
-                    points: [
-                        { label: '07/2026', qr: 4800000, cash: 3600000 },
-                        { label: '08/2026', qr: 6200000, cash: 4100000 },
-                        { label: '09/2026', qr: 5400000, cash: 3900000 },
-                        { label: '10/2026', qr: 7600000, cash: 4800000 },
-                        { label: '11/2026', qr: 7100000, cash: 4550000 },
-                        { label: '12/2026', qr: 8650000, cash: 5420000 }
-                    ]
+                    points: SERVER_DATA.sixMonths
                 }
             };
 
@@ -281,7 +243,6 @@
             var legendQr = document.getElementById('legendQr');
             var legendCash = document.getElementById('legendCash');
             var legendTotal = document.getElementById('legendTotal');
-            var kpiTotal = document.getElementById('kpiTotalRevenue');
             var periodBtns = document.querySelectorAll('.period-btn');
             var NS = 'http://www.w3.org/2000/svg';
 
@@ -297,7 +258,7 @@
                 return Math.round(num / 1000) + 'k';
             }
 
-            function buildSmoothPath(points) {
+            function buildSmoothPath(points, yTop, yBottom) {
                 if (!points.length) return '';
                 if (points.length === 1) return 'M ' + points[0].x + ' ' + points[0].y;
                 var d = 'M ' + points[0].x.toFixed(1) + ' ' + points[0].y.toFixed(1);
@@ -307,9 +268,9 @@
                     var p2 = points[i + 1];
                     var p3 = points[i + 2 < points.length ? i + 2 : i + 1];
                     var cp1x = p1.x + (p2.x - p0.x) / 6;
-                    var cp1y = p1.y + (p2.y - p0.y) / 6;
+                    var cp1y = Math.min(yBottom, Math.max(yTop, p1.y + (p2.y - p0.y) / 6));
                     var cp2x = p2.x - (p3.x - p1.x) / 6;
-                    var cp2y = p2.y - (p3.y - p1.y) / 6;
+                    var cp2y = Math.min(yBottom, Math.max(yTop, p2.y - (p3.y - p1.y) / 6));
                     d += ' C ' + cp1x.toFixed(1) + ' ' + cp1y.toFixed(1) + ', ' +
                          cp2x.toFixed(1) + ' ' + cp2y.toFixed(1) + ', ' +
                          p2.x.toFixed(1) + ' ' + p2.y.toFixed(1);
@@ -393,14 +354,14 @@
                     }, m.label));
                 });
 
-                var totalCurve = buildSmoothPath(ptsTotal);
+                var totalCurve = buildSmoothPath(ptsTotal, padT, padT + plotH);
                 var areaPath = totalCurve +
                     ' L ' + ptsTotal[ptsTotal.length - 1].x.toFixed(1) + ' ' + (padT + plotH) +
                     ' L ' + ptsTotal[0].x.toFixed(1) + ' ' + (padT + plotH) + ' Z';
 
                 svg.appendChild(addEl('path', { d: areaPath, fill: 'url(#totalAreaGrad)' }));
-                svg.appendChild(addEl('path', { d: buildSmoothPath(ptsQr), fill: 'none', stroke: '#1f542b', 'stroke-width': '2', 'stroke-dasharray': '5 3' }));
-                svg.appendChild(addEl('path', { d: buildSmoothPath(ptsCash), fill: 'none', stroke: '#9c7426', 'stroke-width': '2', 'stroke-dasharray': '5 3' }));
+                svg.appendChild(addEl('path', { d: buildSmoothPath(ptsQr, padT, padT + plotH), fill: 'none', stroke: '#1f542b', 'stroke-width': '2', 'stroke-dasharray': '5 3' }));
+                svg.appendChild(addEl('path', { d: buildSmoothPath(ptsCash, padT, padT + plotH), fill: 'none', stroke: '#9c7426', 'stroke-width': '2', 'stroke-dasharray': '5 3' }));
                 svg.appendChild(addEl('path', { d: totalCurve, fill: 'none', stroke: '#1a1917', 'stroke-width': '2.6' }));
 
                 // Điểm tương tác theo từng mốc thời gian
@@ -427,9 +388,6 @@
                 legendQr.textContent = formatVnd(sumQr);
                 legendCash.textContent = formatVnd(sumCash);
                 legendTotal.textContent = formatVnd(sumAll);
-                if (kpiTotal) {
-                    kpiTotal.textContent = formatVnd(sumAll);
-                }
             }
 
             periodBtns.forEach(function (btn) {
