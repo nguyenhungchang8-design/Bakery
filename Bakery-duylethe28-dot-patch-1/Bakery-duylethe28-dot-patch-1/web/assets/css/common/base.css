@@ -1,0 +1,188 @@
+:root {
+    --cream-bg: #f6f4ef;
+    --cream-card: #f0ede6;
+    --ink: #1a1917;
+    --muted: #6e675f;
+    --line: #dcd6ca;
+}
+
+body {
+    background-color: var(--cream-bg);
+    color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.font-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.editorial-card {
+    background-color: var(--cream-card);
+    border: 1px solid var(--line);
+    padding: 1.35rem;
+}
+
+.form-control-mono,
+.form-select-mono {
+    background: var(--cream-bg);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.84rem;
+}
+
+.form-control-mono:focus,
+.form-select-mono:focus {
+    background: #faf7f2;
+    border-color: var(--ink);
+    box-shadow: none;
+}
+
+.form-control-mono[readonly] {
+    background: #e3dcd0;
+    color: var(--muted);
+}
+
+.btn-dark-rect {
+    background: var(--ink);
+    color: var(--cream-bg);
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+    padding: 0.35rem 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-dark-rect:hover {
+    background: #33302c;
+    color: var(--cream-bg);
+}
+
+.btn-outline-rect {
+    border: 1px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    border-radius: 0;
+    padding: 0.3rem 0.7rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    text-decoration: none;
+    display: inline-block;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn-outline-rect:hover {
+    background: var(--ink);
+    color: var(--cream-bg);
+}
+
+.btn-danger-rect {
+    border: 1px solid #a61b1b;
+    background: transparent;
+    color: #a61b1b;
+    border-radius: 0;
+    padding: 0.28rem 0.65rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn-danger-rect:hover {
+    background: #a61b1b;
+    color: #faf7f2;
+}
+
+.btn-danger-solid {
+    border: 1px solid #a61b1b;
+    background: #a61b1b;
+    color: #faf7f2;
+    border-radius: 0;
+    padding: 0.35rem 1rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.btn-danger-solid:hover {
+    background: #851414;
+}
+
+.table-editorial th {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+    padding: 0.65rem 0.55rem;
+}
+
+.table-editorial td {
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+    font-size: 0.86rem;
+    padding: 0.65rem 0.55rem;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.page-btn {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    padding: 0.3rem 0.75rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.page-btn.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--cream-bg);
+}
+
+.page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.bg-scatter {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+}
+
+.bg-scatter img {
+    position: absolute;
+    object-fit: contain;
+    opacity: 0.85;
+    filter: drop-shadow(0 12px 24px rgba(26, 25, 23, 0.1));
+}
+
+.auth-wrap {
+    position: relative;
+    z-index: 2;
+}
+
+.auth-box {
+    width: 100%;
+    background-color: rgba(246, 244, 239, 0.94);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--ink);
+    padding: 2.25rem;
+    box-shadow: 0 20px 50px rgba(26, 25, 23, 0.12);
+}
