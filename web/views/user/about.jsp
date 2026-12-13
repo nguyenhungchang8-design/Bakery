@@ -9,20 +9,6 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/common/base.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/user/user.css">
-    <style>
-        .storefront-photo {
-            width: 100%;
-            height: auto;
-            display: block;
-        }
-        .kneading-photo {
-            width: 100%;
-            height: 100%;
-            min-height: 360px;
-            object-fit: cover;
-            display: block;
-        }
-    </style>
 </head>
 <body class="d-flex flex-column min-vh-100">
 

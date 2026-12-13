@@ -1,5 +1,8 @@
 <%@ page contentType="text/html" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<fmt:setLocale value="vi_VN" />
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -9,30 +12,6 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/common/base.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/user/user.css">
-    <style>
-        .pay-option {
-            border: 1px solid var(--line);
-            padding: 1rem;
-            cursor: pointer;
-        }
-        .pay-option.active {
-            border-color: var(--ink);
-            background-color: var(--cream-card);
-        }
-        .summary-box {
-            background-color: transparent;
-            padding: 0;
-        }
-        @media (min-width: 992px) {
-            .checkout-divider {
-                border-right: 1px solid var(--line);
-                padding-right: 3rem;
-            }
-            .checkout-right {
-                padding-left: 3rem;
-            }
-        }
-    </style>
 </head>
 <body class="d-flex flex-column min-vh-100">
 
@@ -40,138 +19,179 @@
     <div class="border-bottom py-3" style="border-color: var(--line) !important; background-color: var(--cream-bg);">
         <div class="container-fluid px-3 px-lg-5 d-flex justify-content-between align-items-center font-mono small">
             <span class="fw-semibold text-uppercase" style="letter-spacing: 0.08em;">Thanh Toán Bảo Mật</span>
-            <a href="${pageContext.request.contextPath}/views/user/shop.jsp" class="text-dark text-decoration-underline">
+            <a href="${pageContext.request.contextPath}/shop" class="text-dark text-decoration-underline">
                 Tiếp tục mua sắm
             </a>
         </div>
     </div>
 
-    <main class="container-fluid px-3 px-lg-5 py-5 flex-grow-1">
+    <main id="paymentPage" data-ctx="${pageContext.request.contextPath}"
+          data-payos-order="${not empty requestScope.payosData ? requestScope.payosData.orderCode : ''}"
+          data-qr-order-id="${not empty requestScope.qrOrder ? requestScope.qrOrder.id : ''}"
+          class="container-fluid px-3 px-lg-5 py-5 flex-grow-1">
+        <c:if test="${not empty requestScope.checkoutError}">
+            <div class="alert rounded-0 font-mono small mb-4" style="background: #f6e2e2; border: 1px solid #c98a8a; color: #a61b1b;">
+                ${requestScope.checkoutError}
+            </div>
+        </c:if>
 
-        <!-- Khối Bước 2 khi chọn PayOS: Bên trái sinh QR - Bên phải thông tin ngân hàng (không có nút bấm thủ công) -->
-        <div id="payosQrBox" class="d-none border p-4 p-lg-5 mb-4 font-mono small" style="border-color: var(--ink) !important; background-color: var(--cream-card);">
-            <div class="row g-4 align-items-center">
-                <!-- Bên trái: Mã QR -->
-                <div class="col-md-5 text-center">
-                    <div class="bg-white border p-3 mx-auto mb-2" style="width: 220px; height: 220px; display:flex; align-items:center; justify-content:center; border-color: var(--ink) !important;">
-                        <img id="payosQrImg" src="" alt="Mã QR PayOS" class="img-fluid d-none" style="max-height:100%;">
-                        <div id="payosQrPlaceholder" class="text-center">
-                            <strong class="d-block fs-6 mb-1">MÃ QR PAYOS</strong>
-                            <span class="text-muted" style="font-size: 0.75rem;">Quét bằng app Ngân hàng</span>
+        <!-- Khối Bước 2 khi chọn PayOS: Thiết kế cân đối, tinh gọn theo phong cách Dolce Lemaire -->
+        <div id="payosQrBox" class="${(not empty requestScope.qrOrder or not empty requestScope.payosData) ? '' : 'd-none'} mx-auto mb-5 font-mono"
+             style="max-width: 820px; background: #faf7f2; border: 1px solid var(--ink);">
+            <!-- Thanh tiêu đề -->
+            <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom"
+                 style="background: var(--cream-card); border-color: var(--line) !important;">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-bold" style="font-family: system-ui, sans-serif; font-size: 1.05rem; letter-spacing: -0.02em;">Dolce <i>L</i>emaire</span>
+                    <span class="text-muted" style="font-size: 0.78rem;">&middot; VietQR PayOS</span>
+                </div>
+                <span id="payosQrStatusBadge" class="px-2 py-1" style="background: #fdf3dc; border: 1px solid #d4b06a; color: #7a5813; font-size: 0.74rem;">
+                    Chờ thanh toán
+                </span>
+            </div>
+
+            <!-- Trạng thái tích xanh chuyển động khi thanh toán thành công -->
+            <div id="payosSuccessView" class="d-none p-5 text-center" style="background: #faf7f2;">
+                <svg class="payos-check-svg mb-3" viewBox="0 0 76 76">
+                    <circle class="payos-check-circle" cx="38" cy="38" r="34"></circle>
+                    <path class="payos-check-path" d="M23 39 L34 50 L54 27"></path>
+                </svg>
+                <h4 class="fw-bold mb-2" style="font-family: system-ui, sans-serif; color: #1f7a38;">Thanh toán thành công!</h4>
+                <p class="text-muted mb-0" style="font-size: 0.85rem;">Hệ thống đã ghi nhận thanh toán. Đang chuyển sang hóa đơn (Bill)...</p>
+            </div>
+
+            <div id="payosQrBody" class="row g-0">
+                <!-- Cột trái: Mã QR + Tổng tiền nổi bật -->
+                <div class="col-md-5 p-4 d-flex flex-column align-items-center justify-content-center text-center"
+                     style="background: var(--cream-card); border-right: 1px solid var(--line);">
+                    <div class="bg-white p-2 mb-3" style="width: 214px; height: 214px; border: 1px solid var(--ink); display:flex; align-items:center; justify-content:center;">
+                        <c:choose>
+                            <c:when test="${not empty requestScope.payosData}">
+                                <img id="payosQrImg"
+                                     src="https://img.vietqr.io/image/${requestScope.payosData.bin}-${requestScope.payosData.accountNumber}-qr_only.png?amount=${requestScope.payosData.amount}&addInfo=${requestScope.payosData.description}"
+                                     alt="Mã QR PayOS" class="img-fluid" style="max-height:100%;">
+                            </c:when>
+                            <c:otherwise>
+                                <img id="payosQrImg" src="" alt="Mã QR PayOS" class="img-fluid d-none" style="max-height:100%;">
+                                <div id="payosQrPlaceholder" class="text-center">
+                                    <strong class="d-block fs-6 mb-1">MÃ QR PAYOS</strong>
+                                    <span class="text-muted" style="font-size: 0.75rem;">Quét bằng app Ngân hàng</span>
+                                </div>
+                            </c:otherwise>
+                        </c:choose>
+                    </div>
+
+                    <div class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.08em;">Số tiền thanh toán</div>
+                    <div class="fw-bold fs-4 mt-1 mb-2" id="qrAmount" style="font-family: system-ui, sans-serif;">
+                        <c:choose>
+                            <c:when test="${not empty requestScope.payosData}"><fmt:formatNumber value="${requestScope.payosData.amount}" type="number" maxFractionDigits="0" />₫</c:when>
+                            <c:when test="${not empty requestScope.qrPayment}"><fmt:formatNumber value="${requestScope.qrPayment.amount}" type="number" maxFractionDigits="0" />₫</c:when>
+                            <c:otherwise>0₫</c:otherwise>
+                        </c:choose>
+                    </div>
+                    <div class="text-muted" id="payosStatusHint" style="font-size: 0.75rem;">
+                        Đang chờ xác nhận chuyển khoản...
+                    </div>
+                </div>
+
+                <!-- Cột phải: Thông tin chuyển khoản gọn gàng -->
+                <div class="col-md-7 p-4">
+                    <h5 class="fw-bold mb-3" style="font-family: system-ui, sans-serif;">Thông Tin Chuyển Khoản</h5>
+
+                    <div class="py-2 border-bottom" style="border-color: var(--line) !important;">
+                        <div class="text-muted" style="font-size: 0.72rem;">NGÂN HÀNG</div>
+                        <div class="fw-bold mt-1" style="font-size: 0.84rem;">Ngân hàng TMCP Đầu tư và Phát triển Việt Nam (BIDV)</div>
+                    </div>
+
+                    <div class="py-2 border-bottom" style="border-color: var(--line) !important;">
+                        <div class="text-muted" style="font-size: 0.72rem;">CHỦ TÀI KHOẢN</div>
+                        <div class="fw-bold mt-1" style="font-size: 0.85rem;">${not empty requestScope.payosData ? requestScope.payosData.accountName : 'DOLCE LEMAIRE BAKERY'}</div>
+                    </div>
+
+                    <div class="py-2 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--line) !important;">
+                        <div>
+                            <div class="text-muted" style="font-size: 0.72rem;">SỐ TÀI KHOẢN</div>
+                            <div class="fw-bold mt-1" id="qrAccountNo" style="font-size: 0.9rem;">${not empty requestScope.payosData ? requestScope.payosData.accountNumber : '0868385897'}</div>
+                        </div>
+                        <button type="button" class="btn-editorial py-1 px-2" style="font-size: 0.74rem;" onclick="copyQrField('qrAccountNo', this)">Sao chép</button>
+                    </div>
+
+                    <div class="py-2 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--line) !important;">
+                        <div class="pe-2">
+                            <div class="text-muted" style="font-size: 0.72rem;">NỘI DUNG CHUYỂN KHOẢN</div>
+                            <div class="fw-bold mt-1" id="qrTransferContent" style="font-size: 0.85rem;"><c:choose><c:when test="${not empty requestScope.payosData}">${requestScope.payosData.description}</c:when><c:when test="${not empty requestScope.qrOrder}">DL${requestScope.qrOrder.id}</c:when><c:otherwise>-</c:otherwise></c:choose></div>
+                        </div>
+                        <button type="button" class="btn-editorial py-1 px-2" style="font-size: 0.74rem;" onclick="copyQrField('qrTransferContent', this)">Sao chép</button>
+                    </div>
+
+                    <div class="pt-2 d-flex justify-content-between align-items-center">
+                        <span class="text-muted" style="font-size: 0.74rem;">MÃ ĐƠN / BILL</span>
+                        <span class="fw-bold" id="qrBillCode" style="font-size: 0.82rem;">
+                            <c:choose>
+                                <c:when test="${not empty requestScope.qrPayment}">${requestScope.qrPayment.billCode}</c:when>
+                                <c:when test="${not empty requestScope.payosData}">#DL-${requestScope.payosData.orderCode}</c:when>
+                                <c:otherwise>-</c:otherwise>
+                            </c:choose>
+                        </span>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 mt-3 border-top" style="border-color: var(--line) !important;">
+                        <a href="${pageContext.request.contextPath}${not empty sessionScope.account ? '/home' : '/index.jsp'}"
+                           class="btn-editorial py-1 px-3 text-decoration-none" style="font-size: 0.76rem;">
+                            Về trang chủ
+                        </a>
+                        <c:if test="${not empty requestScope.qrOrder}">
+                            <button type="button" class="btn-danger-rect py-1 px-3" style="font-size: 0.76rem;"
+                                    data-bs-toggle="modal" data-bs-target="#cancelQrOrderModal">
+                                Hủy đơn hàng
+                            </button>
+                        </c:if>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL XÁC NHẬN HỦY ĐƠN HÀNG -->
+        <c:if test="${not empty requestScope.qrOrder}">
+            <div class="modal fade" id="cancelQrOrderModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content rounded-0 border" style="background: #f6f4ef; border-color: #dcd6ca !important;">
+                        <div class="modal-header border-bottom" style="border-color: #dcd6ca !important;">
+                            <h5 class="modal-title fw-bold font-mono">Xác nhận hủy đơn</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body font-mono small text-center py-4">
+                            Bạn chắc chắn muốn hủy đơn hàng <strong>#DL-${requestScope.qrOrder.id}</strong>?
+                        </div>
+                        <div class="modal-footer justify-content-center gap-2 border-top" style="border-color: #dcd6ca !important;">
+                            <button type="button" class="btn-editorial" data-bs-dismiss="modal">Quay lại</button>
+                            <form method="post" action="${pageContext.request.contextPath}/my-orders" class="d-inline m-0">
+                                <input type="hidden" name="action" value="cancel">
+                                <input type="hidden" name="orderId" value="${requestScope.qrOrder.id}">
+                                <input type="hidden" name="restoreCart" value="1">
+                                <button type="submit" class="btn-danger-solid">Xác nhận hủy</button>
+                            </form>
                         </div>
                     </div>
-                    <div class="text-muted" style="font-size: 0.78rem;">
-                        Đang chờ hệ thống xác nhận tự động...
-                    </div>
-                </div>
-
-                <!-- Bên phải: Thông tin ngân hàng, STK, Nội dung CK -->
-                <div class="col-md-7">
-                    <h4 class="fw-bold mb-3" style="font-family: system-ui, sans-serif;">Thông Tin Chuyển Khoản</h4>
-                    <table class="table table-sm mb-0" style="border-color: var(--line);">
-                        <tbody>
-                            <tr>
-                                <td class="text-muted py-2">Ngân hàng</td>
-                                <td class="fw-bold py-2 text-end">MB Bank (Quân Đội)</td>
-                            </tr>
-                            <tr>
-                                <td class="text-muted py-2">Chủ tài khoản</td>
-                                <td class="fw-bold py-2 text-end">DOLCE LEMAIRE BAKERY</td>
-                            </tr>
-                            <tr>
-                                <td class="text-muted py-2">Số tài khoản</td>
-                                <td class="fw-bold py-2 text-end">
-                                    <span id="qrAccountNo">0868385897</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="text-muted py-2">Số tiền</td>
-                                <td class="fw-bold py-2 text-end" id="qrAmount">0₫</td>
-                            </tr>
-                            <tr>
-                                <td class="text-muted py-2">Nội dung CK</td>
-                                <td class="fw-bold py-2 text-end" id="qrTransferContent">-</td>
-                            </tr>
-                            <tr>
-                                <td class="text-muted py-2">Mã Bill</td>
-                                <td class="fw-bold py-2 text-end" id="qrBillCode">-</td>
-                            </tr>
-                        </tbody>
-                    </table>
                 </div>
             </div>
-        </div>
+        </c:if>
 
-        <!-- Khối thành công + Nút Xem Bill -->
-        <div id="orderSuccessBox" class="d-none border p-4 p-lg-5 mb-4 font-mono small" style="border-color: var(--ink) !important; background-color: var(--cream-card);">
-            <h4 class="fw-bold mb-2" style="font-family: system-ui, sans-serif;">Đặt hàng thành công</h4>
-            <p class="mb-2" id="successOrderMsg"></p>
-            <p class="text-muted mb-4" id="successPayMsg"></p>
-            <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn-editorial-dark" onclick="toggleBillModal(true)">
-                    Xem hóa đơn (Bill)
-                </button>
-                <a href="${pageContext.request.contextPath}/views/user/shop.jsp" class="btn-editorial text-decoration-none d-inline-block">
-                    Tiếp tục mua sắm
-                </a>
-            </div>
-        </div>
-
-        <!-- BẢNG CHI TIẾT HÓA ĐƠN (BILL) -->
-        <div id="billDetailBox" class="d-none border bg-white p-4 p-lg-5 mb-4 font-mono small" style="border-color: var(--ink) !important; max-width: 720px;">
-            <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3" style="border-color: var(--line) !important;">
-                <div>
-                    <h4 class="fw-bold mb-1" style="font-family: system-ui, sans-serif;">Dolce <i>L</i>emaire</h4>
-                    <div class="text-muted">52 đường 128, Thủ Đức, TP.HCM &bull; 0868 385 897</div>
-                </div>
-                <div class="text-end">
-                    <div class="fw-bold">HÓA ĐƠN BÁN HÀNG</div>
-                    <div id="billCodeView" class="text-muted"></div>
-                    <div id="billDateView" class="text-muted"></div>
-                </div>
-            </div>
-
-            <div class="mb-3 lh-lg">
-                <div><strong>Khách hàng:</strong> <span id="billCustName"></span> (<span id="billCustPhone"></span>)</div>
-                <div><strong>Địa chỉ giao:</strong> <span id="billCustAddr"></span></div>
-                <div><strong>Ghi chú:</strong> <span id="billCustNote"></span></div>
-            </div>
-
-            <table class="table table-sm border-top border-bottom mb-3" style="border-color: var(--line) !important;">
-                <thead>
-                    <tr>
-                        <th>Sản phẩm</th>
-                        <th class="text-center">SL</th>
-                        <th class="text-end">Đơn giá</th>
-                        <th class="text-end">Thành tiền</th>
-                    </tr>
-                </thead>
-                <tbody id="billItemsBody"></tbody>
-            </table>
-
-            <div class="d-flex justify-content-between mb-1">
-                <span>Phương thức thanh toán</span>
-                <strong id="billMethodView"></strong>
-            </div>
-            <div class="d-flex justify-content-between mb-2">
-                <span>Trạng thái tiền</span>
-                <strong id="billPayStatusView"></strong>
-            </div>
-            <div class="d-flex justify-content-between fw-bold fs-6 border-top pt-2 mb-4" style="border-color: var(--ink) !important;">
-                <span>TỔNG CỘNG</span>
-                <span id="billTotalView"></span>
-            </div>
-
-            <div class="d-flex gap-2">
-                <button type="button" class="btn-editorial-dark" onclick="window.print()">In hóa đơn</button>
-                <button type="button" class="btn-editorial" onclick="toggleBillModal(false)">Đóng Bill</button>
-            </div>
-        </div>
-
-        <div class="row g-4" id="checkoutSection">
+        <div class="row g-4 ${(not empty requestScope.qrOrder or not empty requestScope.payosData) ? 'd-none' : ''}" id="checkoutSection">
             <!-- FORM THÔNG TIN GIAO HÀNG & PHƯƠNG THỨC THANH TOÁN (TRÁI) -->
             <div class="col-lg-7 checkout-divider">
-                <form id="checkoutForm" action="${pageContext.request.contextPath}/payment" method="post" onsubmit="handleCheckout(event)">
+                <div class="mb-3">
+                    <a href="${pageContext.request.contextPath}/cart"
+                       onclick="if (document.referrer && document.referrer.indexOf('/checkout') === -1) { history.back(); return false; }"
+                       class="d-inline-flex align-items-center gap-2 font-mono small text-dark text-decoration-none">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="19" y1="12" x2="5" y2="12"/>
+                            <polyline points="12 19 5 12 12 5"/>
+                        </svg>
+                        <span>Quay lại</span>
+                    </a>
+                </div>
+                <form id="checkoutForm" action="${pageContext.request.contextPath}/checkout" method="post">
                     <h5 class="fw-bold mb-3">1. Thông tin giao hàng</h5>
                     <div class="row g-3 font-mono small mb-4">
                         <div class="col-md-6">
@@ -201,15 +221,26 @@
                     <h5 class="fw-bold mb-3">2. Phương thức thanh toán</h5>
                     <div class="d-flex flex-column gap-3 font-mono small mb-4">
                         <label class="pay-option active" id="optCash" onclick="selectPay('cash')">
-                            <div class="form-check mb-0">
-                                <input class="form-check-input" type="radio" name="method" value="cash" checked>
+                            <div class="form-check d-flex align-items-center gap-2 mb-0">
+                                <input class="form-check-input mt-0" type="radio" name="method" value="cash" checked>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="6" width="20" height="12" rx="2"/>
+                                    <circle cx="12" cy="12" r="2.5"/>
+                                    <path d="M6 12h.01M18 12h.01"/>
+                                </svg>
                                 <span class="fw-bold">Tiền mặt</span>
                             </div>
                         </label>
 
                         <label class="pay-option" id="optPayOS" onclick="selectPay('payos')">
-                            <div class="form-check mb-0">
-                                <input class="form-check-input" type="radio" name="method" value="payos">
+                            <div class="form-check d-flex align-items-center gap-2 mb-0">
+                                <input class="form-check-input mt-0" type="radio" name="method" value="payos">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="3" width="7" height="7"/>
+                                    <rect x="14" y="3" width="7" height="7"/>
+                                    <rect x="3" y="14" width="7" height="7"/>
+                                    <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 21h2M21 14v2"/>
+                                </svg>
                                 <span class="fw-bold">Thanh toán QR</span>
                             </div>
                         </label>
@@ -221,27 +252,54 @@
                 </form>
             </div>
 
-            <!-- TÓM TẮT ĐƠN HÀNG & BILL (PHẢI) -->
+            <!-- ĐƠN HÀNG & BILL (PHẢI) -->
             <div class="col-lg-5 checkout-right">
                 <div class="summary-box font-mono small">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="fw-bold" style="font-family: system-ui, sans-serif;">Tóm tắt đơn hàng</span>
-                        <a href="${pageContext.request.contextPath}/views/user/cart.jsp" class="text-dark text-decoration-none" title="Chỉnh sửa giỏ">&#9998;</a>
+                        <span class="fw-bold fs-6" style="font-family: system-ui, sans-serif;">Đơn hàng</span>
+                        <a href="${pageContext.request.contextPath}/cart" class="text-dark text-decoration-none" title="Chỉnh sửa giỏ">&#9998;</a>
                     </div>
-                    <div id="checkoutItems" class="mb-3"></div>
+                    <div id="checkoutItems" class="mb-3">
+                        <c:if test="${not empty requestScope.cartItems}">
+                            <c:forEach var="ci" items="${requestScope.cartItems}">
+                                <div class="d-flex justify-content-between align-items-center gap-3 py-2 border-bottom" style="border-color: var(--line) !important;">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <c:set var="fbIdx" value="${ci.productId % 4}" />
+                                        <c:set var="fbImg" value="${fbIdx == 0 ? '/picture/products/chocolate-hazelnut-cake.png' : (fbIdx == 1 ? '/picture/products/classic-vanilla-cake.png' : (fbIdx == 2 ? '/picture/products/lemon-loaf-cake.png' : '/picture/products/chocolate-eclair.png'))}" />
+                                        <c:set var="imgSrc" value="${empty ci.productImage ? fbImg : ci.productImage}" />
+                                        <c:set var="imgUrl" value="${fn:startsWith(imgSrc, 'http') ? imgSrc : (fn:startsWith(imgSrc, '/') ? pageContext.request.contextPath.concat(imgSrc) : pageContext.request.contextPath.concat('/').concat(imgSrc))}" />
+                                        <img src="${imgUrl}"
+                                             onerror="this.onerror=null;this.src='${pageContext.request.contextPath}${fbImg}';"
+                                             alt="${ci.productName}"
+                                             style="width: 56px; height: 56px; object-fit: cover; border: 1px solid var(--line); background: #fff; flex-shrink: 0;">
+                                        <div>
+                                            <div class="fw-semibold" style="font-family: system-ui, sans-serif;">${ci.productName}</div>
+                                            <div class="text-muted" style="font-size: 0.78rem;">
+                                                SL: ${ci.quantity} &times; <fmt:formatNumber value="${ci.productPrice}" type="number" maxFractionDigits="0" />₫
+                                                <c:if test="${not empty ci.selectedOption}"> &bull; ${ci.selectedOption}</c:if>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="fw-bold text-nowrap">
+                                        <fmt:formatNumber value="${ci.productPrice * ci.quantity}" type="number" maxFractionDigits="0" />₫
+                                    </div>
+                                </div>
+                            </c:forEach>
+                        </c:if>
+                    </div>
 
                     <div class="border-top pt-3" style="border-color: var(--line) !important;">
                         <div class="d-flex justify-content-between mb-2">
                             <span class="text-muted">Tạm tính</span>
-                            <span id="coSubtotal">0₫</span>
+                            <span id="coSubtotal" class="fw-semibold"><fmt:formatNumber value="${not empty requestScope.cartTotal ? requestScope.cartTotal : 0}" type="number" maxFractionDigits="0" />₫</span>
                         </div>
                         <div class="d-flex justify-content-between mb-3">
                             <span class="text-muted">Phí giao hàng</span>
                             <span>Miễn phí</span>
                         </div>
-                        <div class="d-flex justify-content-between fw-bold fs-6 pt-2 border-top" style="border-color: var(--line) !important;">
-                            <span>Tổng thanh toán</span>
-                            <span id="coTotal">0₫</span>
+                        <div class="d-flex justify-content-between align-items-center fw-bold fs-5 pt-3 border-top" style="border-color: var(--ink) !important;">
+                            <span style="font-family: system-ui, sans-serif;">Tổng thanh toán</span>
+                            <span id="coTotal" style="color: #1a1917;"><fmt:formatNumber value="${not empty requestScope.cartTotal ? requestScope.cartTotal : 0}" type="number" maxFractionDigits="0" />₫</span>
                         </div>
                     </div>
                 </div>
@@ -253,125 +311,6 @@
     <jsp:include page="/views/layout/footer.jsp" />
 
     <script src="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.bundle.min.js"></script>
-    <script>
-        function getLocalCart() {
-            try { return JSON.parse(localStorage.getItem('dolce_cart')) || []; }
-            catch (e) { return []; }
-        }
-        function saveLocalCart(cart) {
-            localStorage.setItem('dolce_cart', JSON.stringify(cart));
-        }
-
-        const fmtCo = n => Number(n).toLocaleString('vi-VN') + '₫';
-
-        let lastOrder = null;
-
-        function selectPay(method) {
-            document.getElementById('optCash').classList.toggle('active', method === 'cash');
-            document.getElementById('optPayOS').classList.toggle('active', method === 'payos');
-        }
-
-        function renderCheckoutItems() {
-            const cart = typeof getLocalCart === 'function' ? getLocalCart() : [];
-            const box = document.getElementById('checkoutItems');
-            if (cart.length === 0) {
-                box.innerHTML = '<p class="text-muted mb-0">Chưa có sản phẩm nào trong giỏ.</p>';
-                document.getElementById('coSubtotal').textContent = '0₫';
-                document.getElementById('coTotal').textContent = '0₫';
-                return;
-            }
-            let sum = 0;
-            box.innerHTML = cart.map(item => {
-                const line = item.price * item.qty;
-                sum += line;
-                return '<div class="d-flex justify-content-between align-items-center py-2 border-bottom" style="border-color: var(--line) !important;">' +
-                    '<div>' +
-                        '<div class="fw-semibold">' + item.name + '</div>' +
-                        '<div class="text-muted">SL: ' + item.qty + ' &times; ' + fmtCo(item.price) + '</div>' +
-                    '</div>' +
-                    '<span>' + fmtCo(line) + '</span>' +
-                '</div>';
-            }).join('');
-            document.getElementById('coSubtotal').textContent = fmtCo(sum);
-            document.getElementById('coTotal').textContent = fmtCo(sum);
-        }
-
-        function handleCheckout(e) {
-            e.preventDefault();
-            const cart = getLocalCart();
-            if (cart.length === 0) {
-                alert('Giỏ hàng đang trống!');
-                return;
-            }
-            const method = document.querySelector('input[name="method"]:checked').value;
-            const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
-            const billCode = 'BILL-' + new Date().toISOString().slice(0,10).replace(/-/g, '') + '-' + Math.floor(1000 + Math.random() * 9000);
-
-            lastOrder = {
-                billCode: billCode,
-                date: new Date().toLocaleString('vi-VN'),
-                fullName: document.getElementById('fullName').value.trim(),
-                phone: document.getElementById('phone').value.trim(),
-                address: document.getElementById('shippingAddress').value.trim(),
-                note: document.getElementById('note').value.trim() || 'Không có',
-                method: method,
-                payStatus: method === 'payos' ? 'Đã thanh toán (paid)' : 'Chưa thu (unpaid - thu khi giao)',
-                items: cart.slice(),
-                total: total
-            };
-
-            saveLocalCart([]);
-            document.getElementById('checkoutSection').classList.add('d-none');
-
-            if (method === 'payos') {
-                // Bên trái sinh QR, bên phải hiện thông tin ngân hàng, STK, nội dung CK
-                document.getElementById('payosQrBox').classList.remove('d-none');
-                document.getElementById('qrAmount').textContent = fmtCo(total);
-                document.getElementById('qrTransferContent').textContent = 'THANHTOAN ' + billCode;
-                document.getElementById('qrBillCode').textContent = billCode;
-
-                // Khi nối Backend PayOS thật: gắn link QR vào #payosQrImg và gọi API poll trạng thái đơn
-            } else {
-                showOrderSuccess(lastOrder);
-            }
-        }
-
-        function showOrderSuccess(order) {
-            document.getElementById('payosQrBox').classList.add('d-none');
-            document.getElementById('orderSuccessBox').classList.remove('d-none');
-            document.getElementById('successOrderMsg').innerHTML =
-                'Mã Bill: <strong>' + order.billCode + '</strong> &bull; Tổng tiền: <strong>' + fmtCo(order.total) + '</strong>';
-            document.getElementById('successPayMsg').textContent =
-                order.method === 'payos' ? 'Phương thức: Thanh toán QR (PayOS)' : 'Phương thức: Tiền mặt';
-            fillBillData(order);
-        }
-
-        function fillBillData(order) {
-            document.getElementById('billCodeView').textContent = order.billCode;
-            document.getElementById('billDateView').textContent = order.date;
-            document.getElementById('billCustName').textContent = order.fullName;
-            document.getElementById('billCustPhone').textContent = order.phone;
-            document.getElementById('billCustAddr').textContent = order.address;
-            document.getElementById('billCustNote').textContent = order.note;
-            document.getElementById('billMethodView').textContent = order.method === 'payos' ? 'Thanh toán QR (PayOS)' : 'Tiền mặt (COD)';
-            document.getElementById('billPayStatusView').textContent = order.payStatus;
-            document.getElementById('billTotalView').textContent = fmtCo(order.total);
-
-            document.getElementById('billItemsBody').innerHTML = order.items.map(i =>
-                '<tr>' +
-                    '<td>' + i.name + '</td>' +
-                    '<td class="text-center">' + i.qty + '</td>' +
-                    '<td class="text-end">' + fmtCo(i.price) + '</td>' +
-                    '<td class="text-end">' + fmtCo(i.price * i.qty) + '</td>' +
-                '</tr>'
-            ).join('');
-        }
-
-        function toggleBillModal(show) {
-            document.getElementById('billDetailBox').classList.toggle('d-none', !show);
-        }
-
-        renderCheckoutItems();
-    </script>
+    <script src="${pageContext.request.contextPath}/assets/js/user/user-pages.js"></script>
 </body>
 </html>

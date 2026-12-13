@@ -1,5 +1,6 @@
 <%@ page contentType="text/html" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -16,7 +17,7 @@
         <jsp:param name="activePage" value="orders" />
     </jsp:include>
 
-    <main class="container-fluid px-3 px-lg-5 py-5 flex-grow-1">
+    <main id="myOrdersPage" data-ctx="${pageContext.request.contextPath}" class="container-fluid px-3 px-lg-5 py-5 flex-grow-1">
         <div class="mb-4">
             <h1 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Đơn Hàng Của Tôi</h1>
             <p class="font-mono small text-muted mb-0">Theo dõi tiến trình giao hàng và xem hóa đơn sau khi thanh toán</p>
@@ -36,7 +37,49 @@
                             <th class="text-end">Thao tác</th>
                         </tr>
                     </thead>
-                    <tbody id="ordersBody"></tbody>
+                    <tbody id="ordersBody">
+                        <c:forEach var="o" items="${requestScope.orders}">
+                            <c:set var="isPaid" value="${o.paymentStatus == 'paid' || o.status == 'completed'}" />
+                            <c:set var="payMethodText" value="${o.paymentMethod == 'payos' ? (isPaid ? 'QR · Đã thanh toán' : 'QR · Chờ thanh toán') : (o.status == 'completed' ? 'Tiền mặt · Đã thanh toán' : 'Tiền mặt · Thu khi giao')}" />
+                            <tr class="my-order-row"
+                                data-id="${o.id}"
+                                data-code="#DL-${o.id}"
+                                data-date="<fmt:formatDate value='${o.createdAt}' pattern='dd/MM/yyyy HH:mm' />"
+                                data-items="${o.itemsSummary}"
+                                data-method="${payMethodText}"
+                                data-paid="${isPaid}"
+                                data-total="${o.totalAmount}"
+                                data-status="${o.status}">
+                                <td class="fw-bold nowrap">#DL-${o.id}</td>
+                                <td class="nowrap"><fmt:formatDate value="${o.createdAt}" pattern="dd/MM/yyyy HH:mm" /></td>
+                                <td><c:out value="${o.itemsSummary}" /></td>
+                                <td class="nowrap">${payMethodText}</td>
+                                <td class="fw-bold nowrap"><fmt:formatNumber value="${o.totalAmount}" type="number" maxFractionDigits="0" />₫</td>
+                                <td class="nowrap">
+                                    <c:choose>
+                                        <c:when test="${o.status == 'pending'}"><span class="status-pill st-pending">Chờ xác nhận</span></c:when>
+                                        <c:when test="${o.status == 'confirmed'}"><span class="status-pill st-confirmed">Đã xác nhận</span></c:when>
+                                        <c:when test="${o.status == 'shipping'}"><span class="status-pill st-shipping">Đang giao</span></c:when>
+                                        <c:when test="${o.status == 'completed'}"><span class="status-pill st-completed">Hoàn thành</span></c:when>
+                                        <c:otherwise><span class="status-pill st-cancelled">Đã hủy</span></c:otherwise>
+                                    </c:choose>
+                                </td>
+                                <td class="text-end nowrap">
+                                    <div class="d-inline-flex gap-1">
+                                        <c:if test="${o.status == 'pending' || o.status == 'confirmed' || o.status == 'shipping'}">
+                                            <button type="button" class="btn-editorial" onclick="trackOrder(this)">Theo dõi</button>
+                                        </c:if>
+                                        <c:if test="${o.status == 'completed' || isPaid}">
+                                            <a href="${pageContext.request.contextPath}/bill?orderId=${o.id}" class="btn-editorial">Xem Bill</a>
+                                        </c:if>
+                                        <c:if test="${o.status == 'pending'}">
+                                            <button type="button" class="btn-danger-rect" onclick="openCancelModal(this)">Hủy đơn</button>
+                                        </c:if>
+                                    </div>
+                                </td>
+                            </tr>
+                        </c:forEach>
+                    </tbody>
                 </table>
             </div>
         </div>
@@ -86,7 +129,11 @@
                 </div>
                 <div class="modal-footer justify-content-center gap-2 border-top" style="border-color: #dcd6ca !important;">
                     <button type="button" class="btn-editorial" data-bs-dismiss="modal">Quay lại</button>
-                    <button type="button" id="confirmCancelBtn" class="btn-danger-solid">Xác nhận hủy</button>
+                    <form id="cancelOrderServerForm" action="${pageContext.request.contextPath}/my-orders" method="post" class="d-inline">
+                        <input type="hidden" name="action" value="cancel">
+                        <input type="hidden" name="orderId" id="cancelOrderServerId">
+                        <button type="button" id="confirmCancelBtn" class="btn-danger-solid">Xác nhận hủy</button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -96,143 +143,6 @@
 
     <script src="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/common/utils.js"></script>
-    <script src="${pageContext.request.contextPath}/assets/js/user/user-common.js"></script>
-    <script>
-        const CTX = '${pageContext.request.contextPath}';
-        const ORDERS_DATA = [
-            { id: 101, code: '#DL-1001', date: '07/12/2026 09:30', items: 'Bánh Vani Cổ Điển (Kem hạt vani) x1', method: 'QR · Đã thanh toán', paid: true, total: 380000, status: 'completed' },
-            { id: 102, code: '#DL-1002', date: '07/12/2026 10:15', items: 'Bánh Bông Lan Chanh Vàng x2', method: 'Tiền mặt · Thu khi giao', paid: false, total: 440000, status: 'shipping' },
-            { id: 103, code: '#DL-1003', date: '07/12/2026 11:05', items: 'Bánh Su Dài Sô-cô-la x4', method: 'Tiền mặt · Thu khi giao', paid: false, total: 220000, status: 'pending' },
-            { id: 104, code: '#DL-0988', date: '06/12/2026 16:40', items: 'Bánh Mì Baguette Pháp x3', method: 'QR · Đã thanh toán', paid: true, total: 195000, status: 'completed' },
-            { id: 105, code: '#DL-0912', date: '05/12/2026 14:20', items: 'Bánh Kem Hạt Dẻ Sô-cô-la x1', method: 'QR · Đã thanh toán', paid: true, total: 450000, status: 'confirmed' },
-            { id: 106, code: '#DL-0850', date: '04/12/2026 08:10', items: 'Bánh Ngàn Lớp Berry Danish x2', method: 'Tiền mặt · Thu khi giao', paid: false, total: 130000, status: 'cancelled' }
-        ];
-        const PAGE_SIZE = 10;
-        let currentPage = 1;
-        let pendingCancelId = null;
-
-        function canViewBill(o) {
-            return o.status === 'completed';
-        }
-
-        function canTrack(o) {
-            return o.status === 'pending' || o.status === 'confirmed' || o.status === 'shipping';
-        }
-
-        function statusLabel(st) {
-            const map = {
-                pending: '<span class="status-pill st-pending">Chờ xác nhận</span>',
-                confirmed: '<span class="status-pill st-confirmed">Đã xác nhận</span>',
-                shipping: '<span class="status-pill st-shipping">Đang giao</span>',
-                completed: '<span class="status-pill st-completed">Hoàn thành</span>',
-                cancelled: '<span class="status-pill st-cancelled">Đã hủy</span>'
-            };
-            return map[st] || st;
-        }
-
-        function openCancelModal(id) {
-            const o = ORDERS_DATA.find(x => x.id === id);
-            if (!o || o.status !== 'pending') return;
-            pendingCancelId = id;
-            document.getElementById('cancelOrderCodeText').textContent = o.code;
-            new bootstrap.Modal(document.getElementById('cancelConfirmModal')).show();
-        }
-
-        document.getElementById('confirmCancelBtn').addEventListener('click', function () {
-            const o = ORDERS_DATA.find(x => x.id === pendingCancelId);
-            if (o && o.status === 'pending') {
-                o.status = 'cancelled';
-                renderOrders();
-            }
-            pendingCancelId = null;
-            bootstrap.Modal.getInstance(document.getElementById('cancelConfirmModal')).hide();
-        });
-
-        function trackOrder(id) {
-            const o = ORDERS_DATA.find(x => x.id === id);
-            if (!o) return;
-            document.getElementById('trackModalTitle').textContent = 'Tiến trình đơn ' + o.code;
-            document.getElementById('trackItems').textContent = o.items;
-            document.getElementById('trackMethod').textContent = o.method;
-            document.getElementById('trackDate').textContent = o.date;
-            document.getElementById('trackTotal').textContent = o.total.toLocaleString('vi-VN') + '₫';
-
-            const billBtn = document.getElementById('trackBillLink');
-            if (canViewBill(o)) {
-                billBtn.href = CTX + '/views/user/bill.jsp?orderId=' + o.id;
-                billBtn.classList.remove('d-none');
-            } else {
-                billBtn.classList.add('d-none');
-            }
-
-            const box = document.getElementById('trackStepperBox');
-            if (o.status === 'cancelled') {
-                box.innerHTML = '<div class="fw-bold text-center py-2" style="color: #a61b1b;">Đơn hàng này đã bị hủy.</div>';
-            } else {
-                const steps = [
-                    { key: 'pending', label: '1. Chờ xác nhận' },
-                    { key: 'confirmed', label: '2. Đã xác nhận' },
-                    { key: 'shipping', label: '3. Đang giao' },
-                    { key: 'completed', label: '4. Hoàn thành' }
-                ];
-                const activeIdx = steps.findIndex(s => s.key === o.status);
-                box.innerHTML = '<div class="stepper">' + steps.map(function (st, idx) {
-                    const cls = idx < activeIdx ? 'done' : (idx === activeIdx ? 'active' : '');
-                    const icon = idx < activeIdx ? '✓' : String(idx + 1);
-                    return '<div class="step-node ' + cls + '">' +
-                        '<div class="step-dot">' + icon + '</div>' +
-                        '<div class="step-label">' + st.label + '</div>' +
-                    '</div>';
-                }).join('') + '</div>';
-            }
-
-            new bootstrap.Modal(document.getElementById('trackOrderModal')).show();
-        }
-
-        function renderOrders() {
-            const totalPages = Math.ceil(ORDERS_DATA.length / PAGE_SIZE) || 1;
-            if (currentPage > totalPages) currentPage = totalPages;
-            const start = (currentPage - 1) * PAGE_SIZE;
-            const slice = ORDERS_DATA.slice(start, start + PAGE_SIZE);
-
-            document.getElementById('ordersBody').innerHTML = slice.map(o =>
-                '<tr>' +
-                    '<td class="fw-bold nowrap">' + o.code + '</td>' +
-                    '<td class="nowrap">' + o.date + '</td>' +
-                    '<td>' + o.items + '</td>' +
-                    '<td class="nowrap">' + o.method + '</td>' +
-                    '<td class="fw-bold nowrap">' + o.total.toLocaleString('vi-VN') + '₫</td>' +
-                    '<td class="nowrap">' + statusLabel(o.status) + '</td>' +
-                    '<td class="text-end nowrap">' +
-                        '<div class="d-inline-flex gap-1">' +
-                            (canTrack(o)
-                                ? '<button type="button" class="btn-editorial" onclick="trackOrder(' + o.id + ')">Theo dõi</button>'
-                                : '') +
-                            (canViewBill(o)
-                                ? '<a href="' + CTX + '/views/user/bill.jsp?orderId=' + o.id + '" class="btn-editorial">Xem Bill</a>'
-                                : '') +
-                            (o.status === 'pending'
-                                ? '<button type="button" class="btn-danger-rect" onclick="openCancelModal(' + o.id + ')">Hủy đơn</button>'
-                                : '') +
-                            (!canTrack(o) && !canViewBill(o) && o.status !== 'pending'
-                                ? '<span class="text-muted">—</span>'
-                                : '') +
-                        '</div>' +
-                    '</td>' +
-                '</tr>'
-            ).join('');
-
-            document.getElementById('orderPageInfo').textContent =
-                'Trang ' + currentPage + ' / ' + totalPages + ' (Tổng ' + ORDERS_DATA.length + ' đơn)';
-
-            let pagHtml = '';
-            for (let p = 1; p <= totalPages; p++) {
-                pagHtml += '<button type="button" class="page-btn ' + (p === currentPage ? 'active' : '') + '" onclick="currentPage=' + p + '; renderOrders();">' + p + '</button>';
-            }
-            document.getElementById('orderPagination').innerHTML = pagHtml;
-        }
-
-        renderOrders();
-    </script>
+    <script src="${pageContext.request.contextPath}/assets/js/user/user-pages.js"></script>
 </body>
 </html>

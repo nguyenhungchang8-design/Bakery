@@ -1,52 +1,40 @@
-package servlet;
+package controller.admin;
 
-import dao.ReviewDAO;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.annotation.WebServlet;
+import dal.*;
+import jakarta.servlet.*;
 import jakarta.servlet.http.*;
-import model.AdminReviewRow;
+import java.io.*;
+import java.util.*;
+import util.*;
 
-import java.io.IOException;
-import java.util.List;
-
-@WebServlet("/admin/reviews")
-public class AdminReviewServlet extends HttpServlet {
+/**
+ * Thành viên phụ trách: TV5 - Ngoc Anh
+ * Controller kiểm duyệt đánh giá sản phẩm Admin (/admin/reviews): xem, ẩn/hiện hoặc xóa đánh giá.
+ */
+public class AdminReviewController extends HttpServlet {
 
     private final ReviewDAO reviewDAO = new ReviewDAO();
 
-    private boolean isAdmin(HttpServletRequest req) {
-        HttpSession s = req.getSession(false);
-        if (s == null) return false;
-        Object role = s.getAttribute("role");
-        if (role != null && "admin".equalsIgnoreCase(role.toString())) return true;
-        Object u = s.getAttribute("currentUser");
-        if (u != null) {
-            try {
-                Object r = u.getClass().getMethod("getRole").invoke(u);
-                return r != null && "admin".equalsIgnoreCase(r.toString());
-            } catch (Exception ignored) {}
-        }
-        return false;
-    }
-
+    /** Tải toàn bộ danh sách đánh giá sản phẩm cho màn quản trị. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) {
+        if (!SessionUtil.isAdmin(req)) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ Admin mới có quyền quản lý đánh giá.");
             return;
         }
         try {
-            List<AdminReviewRow> reviews = reviewDAO.getAllReviewsForAdmin();
+            List<Map<String, Object>> reviews = reviewDAO.getAllReviewsForAdmin();
             req.setAttribute("reviews", reviews);
-            req.getRequestDispatcher("/manage-reviews.jsp").forward(req, resp);
+            req.getRequestDispatcher("/views/admin/manage-reviews.jsp").forward(req, resp);
         } catch (Exception e) {
             throw new ServletException("Lỗi tải danh sách đánh giá", e);
         }
     }
 
+    /** Xử lý ẩn/hiện (toggle) hoặc xóa (delete) đánh giá theo reviewId. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) {
+        if (!SessionUtil.isAdmin(req)) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ Admin mới có quyền kiểm duyệt đánh giá.");
             return;
         }
@@ -62,7 +50,12 @@ public class AdminReviewServlet extends HttpServlet {
             } else if ("delete".equals(action)) {
                 reviewDAO.deleteReview(reviewId);
                 session.setAttribute("flashSuccess", "Đã xóa đánh giá #" + reviewId + ".");
+            } else {
+                session.setAttribute("flashError", "Hành động không hợp lệ.");
             }
+            resp.sendRedirect(req.getContextPath() + "/admin/reviews");
+        } catch (NumberFormatException ex) {
+            session.setAttribute("flashError", "Mã đánh giá không hợp lệ.");
             resp.sendRedirect(req.getContextPath() + "/admin/reviews");
         } catch (Exception e) {
             throw new ServletException("Lỗi xử lý đánh giá Admin", e);

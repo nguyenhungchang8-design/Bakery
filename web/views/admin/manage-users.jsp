@@ -37,13 +37,22 @@
 
                 <c:if test="${not empty sessionScope.flashSuccess}">
                     <div class="alert rounded-0 font-mono mb-4" style="background: #e3efe6; border: 1px solid #7dad87; color: #1f542b; font-size: 0.85rem;">
+<<<<<<< HEAD
                         ${sessionScope.flashSuccess}
+=======
+                        <c:out value="${sessionScope.flashSuccess}" />
+>>>>>>> e34ae82e4d0b1b7711f04400c6e6f5112e13fb6e
                     </div>
                     <c:remove var="flashSuccess" scope="session" />
                 </c:if>
                 <c:if test="${not empty sessionScope.flashError}">
+<<<<<<< HEAD
                     <div class="alert rounded-0 font-mono mb-4" style="background: #f6e2e2; border: 1px solid #c98a8a; color: #a61b1b; font-size: 0.85rem;">
                         ${sessionScope.flashError}
+=======
+                    <div class="alert rounded-0 font-mono mb-4" style="background: #f6e2e2; border: 1px solid #c98a8a; color: #7d2323; font-size: 0.85rem;">
+                        <c:out value="${sessionScope.flashError}" />
+>>>>>>> e34ae82e4d0b1b7711f04400c6e6f5112e13fb6e
                     </div>
                     <c:remove var="flashError" scope="session" />
                 </c:if>
@@ -57,15 +66,20 @@
                                     <th>Họ tên</th>
                                     <th>Email</th>
                                     <th>Số điện thoại</th>
+<<<<<<< HEAD
                                     <%-- // <th>Địa chỉ</th> --%>
                                     <th>Số đơn hàng</th>
+=======
+>>>>>>> e34ae82e4d0b1b7711f04400c6e6f5112e13fb6e
                                     <th>Vai trò</th>
                                     <th>Trạng thái</th>
+                                    <th>Số đơn hàng</th>
                                     <th>Ngày tham gia</th>
                                     <th class="text-end">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
+<<<<<<< HEAD
                                 <c:choose>
                                     <c:when test="${not empty requestScope.users}">
                                         <c:forEach var="u" items="${requestScope.users}">
@@ -178,6 +192,47 @@
                                         </tr>
                                     </c:otherwise>
                                 </c:choose>
+=======
+                                <c:forEach var="u" items="${requestScope.users}">
+                                    <tr class="user-row"
+                                        data-search="${u.fullName} ${u.email} ${u.phone}"
+                                        data-role="${u.role}">
+                                        <td class="font-mono">#${u.id}</td>
+                                        <td class="fw-semibold">${u.fullName}</td>
+                                        <td class="font-mono" style="font-size: 0.85rem;">${u.email}</td>
+                                        <td class="font-mono" style="font-size: 0.85rem;">${empty u.phone ? '—' : u.phone}</td>
+                                        <td>
+                                            <span class="role-badge ${u.role == 'admin' ? 'role-admin' : 'role-user'}">
+                                                ${u.role}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <c:choose>
+                                                <c:when test="${u.active}">
+                                                    <span class="role-badge" style="background: #e3efe6; border-color: #7dad87; color: #1f542b;">Hoạt động</span>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <span class="role-badge" style="background: #f6e2e2; border-color: #c98a8a; color: #7d2323;">Đã khóa</span>
+                                                </c:otherwise>
+                                            </c:choose>
+                                        </td>
+                                        <td class="font-mono">${u.orderCount} đơn</td>
+                                        <td class="font-mono" style="font-size: 0.84rem;">
+                                            <fmt:formatDate value="${u.createdAt}" pattern="dd/MM/yyyy" />
+                                        </td>
+                                        <td class="text-end">
+                                            <c:if test="${u.role != 'admin'}">
+                                                <form action="${pageContext.request.contextPath}/admin/users" method="post" class="d-inline">
+                                                    <input type="hidden" name="userId" value="${u.id}">
+                                                    <button type="submit" class="btn-outline-rect">
+                                                        ${u.active ? 'Khóa' : 'Mở khóa'}
+                                                    </button>
+                                                </form>
+                                            </c:if>
+                                        </td>
+                                    </tr>
+                                </c:forEach>
+>>>>>>> e34ae82e4d0b1b7711f04400c6e6f5112e13fb6e
                             </tbody>
                         </table>
                     </div>
@@ -198,51 +253,6 @@
     <script src="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/common/utils.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/admin/admin-common.js"></script>
-    <script>
-        (function () {
-            var searchInput = document.getElementById('userSearch');
-            var roleFilter = document.getElementById('roleFilter');
-
-            var pager = BakeryAdmin.initTablePagination({
-                pageSize: 10,
-                rowSelector: '.user-row',
-                emptyMsgId: 'emptyUsersMsg',
-                infoId: 'usersPaginationInfo',
-                controlsId: 'usersPaginationControls',
-                noun: 'tài khoản',
-                filterFn: function (row) {
-                    var q = (searchInput.value || '').trim().toLowerCase();
-                    var rl = roleFilter.value;
-                    var text = (row.getAttribute('data-search') || '').toLowerCase();
-                    var rowRl = row.getAttribute('data-role') || '';
-                    return (!q || text.indexOf(q) !== -1) && (rl === 'all' || rowRl === rl);
-                }
-            });
-
-            searchInput.addEventListener('input', pager.resetAndRender);
-            roleFilter.addEventListener('change', pager.resetAndRender);
-
-            document.querySelectorAll('.toggle-lock-btn').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    var row = btn.closest('tr');
-                    var statusCell = row.querySelector('.user-status-cell');
-                    var isLocked = btn.textContent.trim() === 'Mở khóa';
-                    if (isLocked) {
-                        btn.textContent = 'Khóa';
-                        if (statusCell) {
-                            statusCell.innerHTML = '<span class="role-badge" style="background: #e3efe6; border-color: #7dad87; color: #1f542b;">Hoạt động</span>';
-                        }
-                    } else {
-                        btn.textContent = 'Mở khóa';
-                        if (statusCell) {
-                            statusCell.innerHTML = '<span class="role-badge" style="background: #f6e2e2; border-color: #c98a8a; color: #7d2323;">Đã khóa</span>';
-                        }
-                    }
-                });
-            });
-
-            pager.render();
-        })();
-    </script>
+    <script src="${pageContext.request.contextPath}/assets/js/admin/admin-pages.js"></script>
 </body>
 </html>

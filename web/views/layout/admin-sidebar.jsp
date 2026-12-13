@@ -5,33 +5,33 @@
         Dolce <i>L</i>emaire
     </a>
     <div class="font-mono small text-muted pb-3 mb-3 border-bottom" style="border-color: #cfc6b8 !important;">
-        ADMIN PANEL
+        BẢNG QUẢN TRỊ
     </div>
 
     <ul class="nav flex-column font-mono small gap-1">
         <li class="nav-item">
             <a class="nav-link px-2 py-2 ${param.activeMenu eq 'dashboard' ? 'bg-dark text-white fw-bold' : 'text-dark'}"
-               href="${pageContext.request.contextPath}/views/admin/dashboard.jsp">Tổng quan</a>
+               href="${pageContext.request.contextPath}/admin/dashboard">Tổng quan</a>
         </li>
         <li class="nav-item">
             <a class="nav-link px-2 py-2 ${param.activeMenu eq 'products' ? 'bg-dark text-white fw-bold' : 'text-dark'}"
-               href="${pageContext.request.contextPath}/views/admin/manage-products.jsp">Sản phẩm &amp; Danh mục</a>
+               href="${pageContext.request.contextPath}/admin/products">Sản phẩm &amp; Danh mục</a>
         </li>
         <li class="nav-item">
             <a class="nav-link px-2 py-2 ${param.activeMenu eq 'orders' ? 'bg-dark text-white fw-bold' : 'text-dark'}"
-               href="${pageContext.request.contextPath}/views/admin/manage-orders.jsp">Đơn hàng</a>
+               href="${pageContext.request.contextPath}/admin/orders">Đơn hàng</a>
         </li>
         <li class="nav-item">
             <a class="nav-link px-2 py-2 ${param.activeMenu eq 'bills' ? 'bg-dark text-white fw-bold' : 'text-dark'}"
-               href="${pageContext.request.contextPath}/views/admin/manage-bills.jsp">Hóa đơn</a>
+               href="${pageContext.request.contextPath}/admin/bills">Hóa đơn</a>
         </li>
         <li class="nav-item">
             <a class="nav-link px-2 py-2 ${param.activeMenu eq 'reviews' ? 'bg-dark text-white fw-bold' : 'text-dark'}"
-               href="${pageContext.request.contextPath}/views/admin/manage-reviews.jsp">Đánh giá</a>
+               href="${pageContext.request.contextPath}/admin/reviews">Đánh giá</a>
         </li>
         <li class="nav-item">
             <a class="nav-link px-2 py-2 ${param.activeMenu eq 'users' ? 'bg-dark text-white fw-bold' : 'text-dark'}"
-               href="${pageContext.request.contextPath}/views/admin/manage-users.jsp">Khách hàng</a>
+               href="${pageContext.request.contextPath}/admin/users">Khách hàng</a>
         </li>
     </ul>
 

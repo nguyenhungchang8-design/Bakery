@@ -37,22 +37,29 @@
                     <div>Mã Bill: <strong id="billCodeText">
                         <c:out value="${not empty requestScope.bill.billCode ? requestScope.bill.billCode : 'BILL-20261207-1001'}" />
                     </strong></div>
-                    <div>Mã Đơn: <strong id="billOrderIdText">#DL-${not empty param.orderId ? param.orderId : '1001'}</strong></div>
-                    <div>Ngày tạo: <span id="billDateText">07/12/2026 09:30</span></div>
+                    <div>Mã Đơn: <strong id="billOrderIdText">#DL-${not empty requestScope.order ? requestScope.order.id : (not empty param.orderId ? param.orderId : '1001')}</strong></div>
+                    <div>Ngày tạo: <span id="billDateText">
+                        <c:choose>
+                            <c:when test="${not empty requestScope.order.createdAt}">
+                                <fmt:formatDate value="${requestScope.order.createdAt}" pattern="dd/MM/yyyy HH:mm" />
+                            </c:when>
+                            <c:otherwise>07/12/2026 09:30</c:otherwise>
+                        </c:choose>
+                    </span></div>
                 </div>
             </div>
 
             <div class="row g-3 mb-4 font-mono small">
                 <div class="col-md-6">
                     <div class="text-muted text-uppercase mb-1" style="font-size: 0.74rem;">Thông tin người nhận</div>
-                    <div class="fw-bold" id="billCustomer">Nguyễn Minh Anh</div>
-                    <div id="billPhone">SĐT: 0901234567</div>
-                    <div id="billAddress">45 Lê Lợi, P. Bến Nghé, Q.1, TP.HCM</div>
+                    <div class="fw-bold" id="billCustomer">${not empty requestScope.order.customerName ? requestScope.order.customerName : 'Nguyễn Minh Anh'}</div>
+                    <div id="billPhone">SĐT: ${not empty requestScope.order.customerPhone ? requestScope.order.customerPhone : '0901234567'}</div>
+                    <div id="billAddress">${not empty requestScope.order.shippingAddress ? requestScope.order.shippingAddress : '45 Lê Lợi, P. Bến Nghé, Q.1, TP.HCM'}</div>
                 </div>
                 <div class="col-md-6 text-md-end">
                     <div class="text-muted text-uppercase mb-1" style="font-size: 0.74rem;">Thanh toán</div>
-                    <div>Phương thức: <strong id="billMethod">Thanh toán QR</strong></div>
-                    <div>Trạng thái: <strong id="billPayStatus">Đã thanh toán</strong></div>
+                    <div>Phương thức: <strong id="billMethod">${not empty requestScope.bill and requestScope.bill.method == 'payos' ? 'Thanh toán QR' : 'Tiền mặt'}</strong></div>
+                    <div>Trạng thái: <strong id="billPayStatus">${not empty requestScope.bill and requestScope.bill.status == 'paid' ? 'Đã thanh toán' : 'Đã thanh toán'}</strong></div>
                 </div>
             </div>
 
@@ -87,7 +94,14 @@
                 <div class="col-md-5">
                     <div class="d-flex justify-content-between py-1">
                         <span class="text-muted">Tạm tính</span>
-                        <span id="billSubtotal">380.000₫</span>
+                        <span id="billSubtotal">
+                            <c:choose>
+                                <c:when test="${not empty requestScope.order.totalAmount}">
+                                    <fmt:formatNumber value="${requestScope.order.totalAmount}" type="number" maxFractionDigits="0" />₫
+                                </c:when>
+                                <c:otherwise>380.000₫</c:otherwise>
+                            </c:choose>
+                        </span>
                     </div>
                     <div class="d-flex justify-content-between py-1">
                         <span class="text-muted">Phí giao hàng</span>
@@ -95,7 +109,14 @@
                     </div>
                     <div class="d-flex justify-content-between pt-2 mt-2 border-top fs-6 fw-bold" style="border-color: var(--ink) !important;">
                         <span>Tổng cộng</span>
-                        <span id="billTotal">380.000₫</span>
+                        <span id="billTotal">
+                            <c:choose>
+                                <c:when test="${not empty requestScope.order.totalAmount}">
+                                    <fmt:formatNumber value="${requestScope.order.totalAmount}" type="number" maxFractionDigits="0" />₫
+                                </c:when>
+                                <c:otherwise>380.000₫</c:otherwise>
+                            </c:choose>
+                        </span>
                     </div>
                 </div>
             </div>
@@ -112,82 +133,5 @@
 
     <script src="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/common/utils.js"></script>
-    <script src="${pageContext.request.contextPath}/assets/js/user/user-common.js"></script>
-    <script>
-        (function () {
-            var hasServerItems = '${not empty requestScope.orderItems}' === 'true';
-            if (hasServerItems) return;
-
-            var SAMPLE_BILLS = {
-                '101': {
-                    bill: 'BILL-20261207-1001', date: '07/12/2026 09:30', customer: 'Nguyễn Minh Anh',
-                    phone: '0901234567', address: '45 Lê Lợi, P. Bến Nghé, Q.1, TP.HCM',
-                    method: 'Thanh toán QR', payStatus: 'Đã thanh toán',
-                    items: [{ name: 'Bánh Vani Cổ Điển', opt: 'Kem hạt vani', qty: 1, price: 380000 }]
-                },
-                '102': {
-                    bill: 'BILL-20261207-1002', date: '07/12/2026 10:15', customer: 'Trần Thảo Vy',
-                    phone: '0912345678', address: '88 Pasteur, P. Võ Thị Sáu, Q.3, TP.HCM',
-                    method: 'Tiền mặt', payStatus: 'Thu khi giao',
-                    items: [{ name: 'Bánh Bông Lan Chanh Vàng', opt: 'Cỡ 6-inch', qty: 2, price: 220000 }]
-                },
-                '103': {
-                    bill: 'BILL-20261207-1003', date: '07/12/2026 11:05', customer: 'Bùi Đức Huy',
-                    phone: '0905112233', address: '120 Cách Mạng Tháng 8, Q.3, TP.HCM',
-                    method: 'Tiền mặt', payStatus: 'Thu khi giao',
-                    items: [{ name: 'Bánh Su Dài Sô-cô-la', opt: 'Sô-cô-la đắng', qty: 4, price: 55000 }]
-                },
-                '1021': {
-                    bill: 'BILL-20261206-1021', date: '06/12/2026 15:20', customer: 'Phạm Gia Hân',
-                    phone: '0944567890', address: '19 Thảo Điền, TP. Thủ Đức',
-                    method: 'Tiền mặt', payStatus: 'Đã thanh toán',
-                    items: [
-                        { name: 'Bánh Kem Hạt Dẻ Sô-cô-la', opt: 'Ganache truyền thống', qty: 2, price: 450000 },
-                        { name: 'Bánh Sừng Bò Hạnh Nhân', opt: 'Hạnh nhân lát', qty: 5, price: 70000 }
-                    ]
-                },
-                '1019': {
-                    bill: 'BILL-20261205-1019', date: '05/12/2026 14:10', customer: 'Võ Khánh Linh',
-                    phone: '0977665544', address: '77 Nguyễn Thị Minh Khai, Q.3, TP.HCM',
-                    method: 'Thanh toán QR', payStatus: 'Đã thanh toán',
-                    items: [
-                        { name: 'Bánh Vani Cổ Điển', opt: 'Kem bơ trắng', qty: 1, price: 380000 },
-                        { name: 'Bánh Ngàn Lớp Berry Danish', opt: 'Dâu tây', qty: 4, price: 65000 },
-                        { name: 'Bánh Mì Men Chua Sourdough', opt: 'Cắt lát sẵn', qty: 1, price: 150000 }
-                    ]
-                }
-            };
-
-            var params = new URLSearchParams(window.location.search);
-            var oid = params.get('orderId') || '101';
-            var b = SAMPLE_BILLS[oid] || SAMPLE_BILLS['101'];
-
-            document.getElementById('billCodeText').textContent = b.bill;
-            document.getElementById('billOrderIdText').textContent = '#DL-' + oid;
-            document.getElementById('billDateText').textContent = b.date;
-            document.getElementById('billCustomer').textContent = b.customer;
-            document.getElementById('billPhone').textContent = 'SĐT: ' + b.phone;
-            document.getElementById('billAddress').textContent = b.address;
-            document.getElementById('billMethod').textContent = b.method;
-            document.getElementById('billPayStatus').textContent = b.payStatus;
-
-            var total = 0;
-            document.getElementById('billItemsBody').innerHTML = b.items.map(function (it) {
-                var sub = it.qty * it.price;
-                total += sub;
-                return '<tr>' +
-                    '<td class="fw-semibold">' + it.name + '</td>' +
-                    '<td class="text-muted">' + it.opt + '</td>' +
-                    '<td class="text-center">' + it.qty + '</td>' +
-                    '<td class="text-end">' + it.price.toLocaleString('vi-VN') + '₫</td>' +
-                    '<td class="text-end fw-semibold">' + sub.toLocaleString('vi-VN') + '₫</td>' +
-                '</tr>';
-            }).join('');
-
-            var totalFmt = total.toLocaleString('vi-VN') + '₫';
-            document.getElementById('billSubtotal').textContent = totalFmt;
-            document.getElementById('billTotal').textContent = totalFmt;
-        })();
-    </script>
 </body>
 </html>

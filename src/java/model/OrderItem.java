@@ -14,6 +14,10 @@ public class OrderItem {
     private int quantity;
     private BigDecimal unitPrice;
 
+    // Thuộc tính phụ JOIN từ bảng `products` (không thuộc bảng `order_items`)
+    private String productName;
+    private String sku;
+
     public OrderItem() {
     }
 
@@ -72,5 +76,25 @@ public class OrderItem {
 
     public void setUnitPrice(BigDecimal unitPrice) {
         this.unitPrice = unitPrice;
+    }
+
+    public String getProductName() {
+        return productName;
+    }
+
+    public void setProductName(String productName) {
+        this.productName = productName;
+    }
+
+    public String getSku() {
+        return sku;
+    }
+
+    public void setSku(String sku) {
+        this.sku = sku;
+    }
+
+    public BigDecimal getLineTotal() {
+        return unitPrice == null ? BigDecimal.ZERO : unitPrice.multiply(BigDecimal.valueOf(quantity));
     }
 }

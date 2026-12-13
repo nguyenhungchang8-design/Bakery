@@ -1,5 +1,6 @@
 package model;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 
 /**
@@ -13,6 +14,12 @@ public class CartItem {
     private String selectedOption;
     private int quantity;
     private Timestamp updatedAt;
+
+    // Thuộc tính phụ hiển thị trên JSP (JOIN products & product_images)
+    private String productName;
+    private BigDecimal productPrice;
+    private String productImage;
+    private int productStock;
 
     public CartItem() {
     }
@@ -72,5 +79,37 @@ public class CartItem {
 
     public void setUpdatedAt(Timestamp updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getProductName() {
+        return productName;
+    }
+
+    public void setProductName(String productName) {
+        this.productName = productName;
+    }
+
+    public BigDecimal getProductPrice() {
+        return productPrice;
+    }
+
+    public void setProductPrice(BigDecimal productPrice) {
+        this.productPrice = productPrice;
+    }
+
+    public String getProductImage() {
+        return productImage;
+    }
+
+    public void setProductImage(String productImage) {
+        this.productImage = productImage;
+    }
+
+    public int getProductStock() {
+        return productStock;
+    }
+
+    public void setProductStock(int productStock) {
+        this.productStock = productStock;
     }
 }

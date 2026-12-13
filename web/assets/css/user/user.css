@@ -1,3 +1,5 @@
+:root { --cream-band: #f3e6da; }
+
 .brand-mark { font-weight: 800; letter-spacing: -0.04em; color: var(--ink); text-decoration: none; }
 .brand-mark i { font-style: italic; font-weight: 700; }
 .nav-mono .nav-link { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.875rem; color: var(--ink); }
@@ -27,20 +29,156 @@
     padding: 0.65rem 1.5rem;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.85rem;
+    text-decoration: none;
+    display: inline-block;
     cursor: pointer;
+    transition: opacity 0.15s ease, background 0.15s ease;
 }
 .btn-editorial-dark:hover { background: #35322e; color: #ffffff; }
 
+.form-control-mono, .form-select-mono {
+    background-color: transparent;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.85rem;
+    color: var(--ink);
+}
+.form-control-mono:focus, .form-select-mono:focus {
+    background-color: transparent;
+    border-color: var(--ink);
+    box-shadow: none;
+}
+
+/* ==================== TRANG CHỦ (INDEX & HOME) ==================== */
+.hero-dashed-box { border-top: 1px dashed #6b655c; border-bottom: 1px dashed #6b655c; }
+@media (min-width: 768px) {
+    .hero-dashed-right { border-left: 1px dashed #6b655c; }
+}
+
+.bread-stage { position: relative; height: 275px; display: flex; align-items: flex-end; justify-content: flex-end; }
+.bread-stage img { position: absolute; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(26, 25, 23, 0.12)); }
+.bread-baguette { width: 350px; right: 215px; bottom: 58px; z-index: 3; }
+.bread-sourdough { width: 255px; right: 175px; bottom: 24px; z-index: 2; }
+.bread-seeded { width: 285px; right: 0; bottom: 4px; z-index: 1; }
+@media (max-width: 767.98px) {
+    .bread-stage { height: 190px; justify-content: center; }
+    .bread-baguette { width: 210px; right: 130px; bottom: 34px; }
+    .bread-sourdough { width: 155px; right: 100px; bottom: 16px; }
+    .bread-seeded { width: 170px; right: 0; bottom: 2px; }
+}
+
+.ticker-wrap { overflow: hidden; white-space: nowrap; padding: 0.5rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.ticker-track { display: inline-block; animation: tickerMove 18s linear infinite; }
+@keyframes tickerMove {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+.story-section { position: relative; }
+.story-photo { width: 100%; height: 680px; object-fit: cover; object-position: center 65%; display: block; }
+.story-overlay-band { position: absolute; left: 0; right: 0; bottom: 96px; background-color: var(--cream-band); padding: 2rem 0; z-index: 2; }
+@media (max-width: 767.98px) {
+    .story-photo { height: 260px; }
+    .story-overlay-band { position: static; padding: 1.25rem; }
+}
+
+.full-bakery-banner {
+    position: relative; width: 100%; min-height: 580px; background-size: cover;
+    background-position: center 60%; color: #fff; display: flex; align-items: center; justify-content: center; text-align: center;
+}
+@media (max-width: 767.98px) { .full-bakery-banner { min-height: 360px; } }
+.full-bakery-banner::before { content: ""; position: absolute; inset: 0; background: rgba(18, 16, 14, 0.38); }
+.full-bakery-banner > .container-fluid { position: relative; z-index: 1; }
+
+/* ==================== THẺ SẢN PHẨM & CỬA HÀNG ==================== */
+.pastry-box {
+    background-color: var(--cream-card); aspect-ratio: 1 / 1;
+    display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
+}
+.pastry-box img.img-main { max-width: 88%; max-height: 88%; object-fit: contain; transition: opacity 0.3s ease; }
+.pastry-box img.img-hover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.3s ease; }
+.pastry-box:hover img.img-hover { opacity: 1; }
+.pastry-box:hover img.img-main { opacity: 0; }
+.quick-add {
+    position: absolute; bottom: 10px; left: 10px; width: 30px; height: 30px;
+    background: rgba(246, 244, 239, 0.9); border: 1px solid var(--line); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 1.1rem; z-index: 2;
+}
+.quick-add:hover { background: var(--ink); color: var(--cream-bg); border-color: var(--ink); }
+
+.filter-title {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.85rem; font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; margin-bottom: 0.75rem;
+}
+.cat-btn {
+    display: block; width: 100%; text-align: left; background: none; border: none; padding: 0.3rem 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.85rem; color: var(--muted); cursor: pointer;
+}
+.cat-btn.active, .cat-btn:hover { color: var(--ink); font-weight: 700; }
+.page-btn {
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+    min-width: 34px; height: 34px; padding: 0 0.6rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.82rem; cursor: pointer;
+}
+.page-btn.active { background: var(--ink); color: var(--cream-bg); border-color: var(--ink); }
+
+/* ==================== CHI TIẾT SẢN PHẨM ==================== */
+.thumb-btn { width: 58px; height: 58px; padding: 4px; background: #e9e4da; border: 1px solid var(--line); cursor: pointer; }
+.thumb-btn.active { border: 1.5px solid var(--ink); }
+.thumb-btn img { width: 100%; height: 100%; object-fit: contain; }
+.main-stage { background: #e9e4da; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.main-stage img { width: 80%; height: 80%; object-fit: contain; }
+.opt-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.78rem;
+    padding: 0.45rem 0.9rem; background: transparent; border: 1px solid var(--line); color: var(--ink); cursor: pointer;
+}
+.opt-pill.active { border-color: var(--ink); background: #e6dfd2; font-weight: 700; }
+.qty-box {
+    display: inline-flex; align-items: center; border: 1px solid var(--line); background: transparent;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.85rem;
+}
+.qty-box button { border: 0; background: transparent; width: 34px; height: 36px; color: var(--ink); cursor: pointer; }
+.qty-box span { min-width: 32px; text-align: center; }
+
+/* ==================== GIỎ HÀNG & THANH TOÁN ==================== */
+.summary-box { background-color: transparent; padding: 0; }
+.cart-thumb { width: 84px; height: 84px; border: 1px solid var(--line); background-color: var(--cream-card); object-fit: contain; padding: 6px; }
+.qty-btn {
+    width: 28px; height: 28px; border: 1px solid var(--line); background: transparent; color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.qty-btn:hover { border-color: var(--ink); }
+.pay-option { border: 1px solid var(--line); padding: 1rem; cursor: pointer; }
+.pay-option.active { border-color: var(--ink); background-color: var(--cream-card); }
+@media (min-width: 992px) {
+    .checkout-divider { border-right: 1px solid var(--line); padding-right: 3rem; }
+    .checkout-right { padding-left: 3rem; }
+}
+@keyframes payosPopIn {
+    0% { transform: scale(0.6); opacity: 0; }
+    70% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+@keyframes payosDrawCircle { to { stroke-dashoffset: 0; } }
+@keyframes payosDrawCheck { to { stroke-dashoffset: 0; } }
+.payos-check-svg { width: 76px; height: 76px; animation: payosPopIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.payos-check-circle { stroke: #1f7a38; stroke-width: 3; fill: #eaf6ed; stroke-dasharray: 220; stroke-dashoffset: 220; animation: payosDrawCircle 0.55s ease-out forwards; }
+.payos-check-path { stroke: #1f7a38; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 60; stroke-dashoffset: 60; animation: payosDrawCheck 0.4s 0.35s ease-out forwards; }
+
+/* ==================== ĐĂNG NHẬP / ĐĂNG KÝ / GIỚI THIỆU ==================== */
+.auth-box { max-width: 460px; }
+.auth-divider { border-top: 1px dashed #6b655c; }
+.storefront-photo { width: 100%; height: auto; display: block; }
+.kneading-photo { width: 100%; height: 100%; min-height: 360px; object-fit: cover; display: block; }
+
+/* ==================== ĐƠN HÀNG, HỒ SƠ & HÓA ĐƠN ==================== */
 .orders-card { background: var(--cream-card); border: 1px solid var(--line); padding: 1.25rem; }
 .profile-card { background: var(--cream-card); border: 1px solid var(--line); padding: 1.75rem; height: 100%; }
 
 .status-pill {
-    display: inline-block;
-    padding: 0.18rem 0.55rem;
-    font-size: 0.75rem;
-    border: 1px solid var(--line);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    white-space: nowrap;
+    display: inline-block; padding: 0.18rem 0.55rem; font-size: 0.75rem; border: 1px solid var(--line);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; white-space: nowrap;
 }
 .st-pending { background: #fdf3dc; border-color: #d4b06a; color: #7a5813; }
 .st-confirmed { background: #e3eef6; border-color: #8ab0cc; color: #1d4b6e; }
@@ -55,19 +193,11 @@
     background: var(--cream-bg); color: var(--muted); display: flex; align-items: center; justify-content: center;
     font-size: 0.75rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
-.step-node.done .step-dot, .step-node.active .step-dot {
-    background: var(--ink); border-color: var(--ink); color: var(--cream-bg); font-weight: 700;
-}
+.step-node.done .step-dot, .step-node.active .step-dot { background: var(--ink); border-color: var(--ink); color: var(--cream-bg); font-weight: 700; }
 .step-label { font-size: 0.74rem; color: var(--muted); }
 .step-node.done .step-label, .step-node.active .step-label { color: var(--ink); font-weight: 600; }
 
-.bill-sheet {
-    background: #faf7f2;
-    border: 1px solid var(--line);
-    max-width: 780px;
-    margin: 0 auto;
-    padding: 2.25rem;
-}
+.bill-sheet { background: #faf7f2; border: 1px solid var(--line); max-width: 780px; margin: 0 auto; padding: 2.25rem; }
 
 @page { size: A4; margin: 12mm; }
 @media print {
