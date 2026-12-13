@@ -25,7 +25,8 @@
                         <h1 class="h3 fw-bold mb-0">Quản lý đơn hàng &amp; giao nhận</h1>
                     </div>
                     <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
-                        <input type="text" id="orderSearch" class="form-control form-control-mono" style="width: 240px;" placeholder="Tìm mã đơn / khách hàng / SĐT...">
+                        <%-- // <input type="text" id="orderSearch" class="form-control form-control-mono" style="width: 240px;" placeholder="Tìm mã đơn / khách hàng / SĐT..."> --%>
+                        <input type="text" id="orderSearch" name="q" value="<c:out value='${requestScope.keyword}' />" class="form-control form-control-mono" style="width: 240px;" placeholder="Tìm mã đơn / khách hàng / SĐT...">
                         <button type="button" class="btn-dark-rect" data-bs-toggle="modal" data-bs-target="#inStoreOrderModal">+ Tạo đơn tại tiệm</button>
                     </div>
                 </div>
@@ -35,6 +36,18 @@
                         ${sessionScope.adminMessage}
                     </div>
                     <c:remove var="adminMessage" scope="session" />
+                </c:if>
+                <c:if test="${not empty sessionScope.flashSuccess}">
+                    <div class="alert rounded-0 font-mono mb-4" style="background: #e3efe6; border: 1px solid #7dad87; color: #1f542b; font-size: 0.85rem;">
+                        ${sessionScope.flashSuccess}
+                    </div>
+                    <c:remove var="flashSuccess" scope="session" />
+                </c:if>
+                <c:if test="${not empty sessionScope.flashError}">
+                    <div class="alert rounded-0 font-mono mb-4" style="background: #f6e2e2; border: 1px solid #c98a8a; color: #a61b1b; font-size: 0.85rem;">
+                        ${sessionScope.flashError}
+                    </div>
+                    <c:remove var="flashError" scope="session" />
                 </c:if>
 
                 <div id="demoToast" class="alert rounded-0 font-mono mb-4 d-none" style="background: #e3efe6; border: 1px solid #7dad87; color: #1f542b; font-size: 0.85rem;"></div>
@@ -77,13 +90,16 @@
                                 <c:choose>
                                     <c:when test="${not empty requestScope.orders}">
                                         <c:forEach var="o" items="${requestScope.orders}">
+                                            <%-- // <tr class="order-row" data-search="${o.orderId} ${o.customerName} ${o.receiverPhone} ${o.shippingAddress}" data-status="${o.status}"> --%>
                                             <tr class="order-row"
-                                                data-search="${o.orderId} ${o.customerName} ${o.receiverPhone} ${o.shippingAddress}"
+                                                data-search="${o.id} ${o.customerName} ${o.customerPhone} ${o.shippingAddress} ${o.billCode}"
                                                 data-status="${o.status}">
-                                                <td class="font-mono fw-semibold nowrap">#DL-${o.orderId}</td>
+                                                <%-- // <td class="font-mono fw-semibold nowrap">#DL-${o.orderId}</td> --%>
+                                                <td class="font-mono fw-semibold nowrap">#DL-${o.id}</td>
                                                 <td class="nowrap">
                                                     <div>${o.customerName}</div>
-                                                    <div class="font-mono" style="font-size: 0.74rem; color: var(--muted);">${o.receiverPhone}</div>
+                                                    <%-- // <div class="font-mono" style="font-size: 0.74rem; color: var(--muted);">${o.receiverPhone}</div> --%>
+                                                    <div class="font-mono" style="font-size: 0.74rem; color: var(--muted);">${empty o.customerPhone ? '—' : o.customerPhone}</div>
                                                 </td>
                                                 <td class="addr-cell" title="${o.shippingAddress}">${o.shippingAddress}</td>
                                                 <td class="font-mono nowrap" style="font-size: 0.8rem;">
@@ -94,8 +110,20 @@
                                                 </td>
                                                 <td class="nowrap">
                                                     <c:choose>
+                                                        <c:when test="${o.paymentMethod == 'payos' and o.paymentStatus == 'unpaid'}">
+                                                            <span class="status-pill status-pending">QR · Chưa thanh toán</span>
+                                                        </c:when>
+                                                        <c:when test="${o.paymentMethod == 'payos' and (o.paymentStatus == 'refunded' or o.paymentStatus == 'failed')}">
+                                                            <span class="status-pill status-cancelled">QR · ${o.paymentStatus == 'refunded' ? 'Đã hoàn tiền' : 'Thất bại'}</span>
+                                                        </c:when>
                                                         <c:when test="${o.paymentMethod == 'payos'}">
                                                             <span class="status-pill status-completed">QR · Đã thanh toán</span>
+                                                        </c:when>
+                                                        <c:when test="${o.paymentStatus == 'paid'}">
+                                                            <span class="status-pill status-completed">Tiền mặt · Đã thanh toán</span>
+                                                        </c:when>
+                                                        <c:when test="${o.paymentStatus == 'refunded' or o.paymentStatus == 'failed'}">
+                                                            <span class="status-pill status-cancelled">Tiền mặt · ${o.paymentStatus == 'refunded' ? 'Đã hoàn tiền' : 'Thất bại'}</span>
                                                         </c:when>
                                                         <c:otherwise>
                                                             <span class="status-pill status-pending">Tiền mặt · Thu sau</span>
@@ -103,37 +131,60 @@
                                                     </c:choose>
                                                 </td>
                                                 <td class="nowrap">
-                                                    <button type="button" class="btn-outline-rect view-order-detail" data-order-id="${o.orderId}">Xem món</button>
+                                                    <%-- // <button type="button" class="btn-outline-rect view-order-detail" data-order-id="${o.orderId}">Xem món</button> --%>
+                                                    <a href="${pageContext.request.contextPath}/admin/bills?orderId=${o.id}" class="btn-outline-rect">Xem món</a>
                                                 </td>
                                                 <td class="text-end nowrap">
                                                     <div class="d-inline-flex align-items-center gap-1">
                                                         <c:choose>
                                                             <c:when test="${o.status == 'pending'}">
-                                                                <form action="${pageContext.request.contextPath}/admin/orders/update-status" method="post" class="d-inline">
-                                                                    <input type="hidden" name="orderId" value="${o.orderId}">
+                                                                <%-- // <form action="${pageContext.request.contextPath}/admin/orders/update-status" method="post" class="d-inline"> --%>
+                                                                <form action="${pageContext.request.contextPath}/admin/orders" method="post" class="d-inline">
+                                                                    <input type="hidden" name="action" value="updateStatus">
+                                                                    <%-- // <input type="hidden" name="orderId" value="${o.orderId}"> --%>
+                                                                    <input type="hidden" name="orderId" value="${o.id}">
                                                                     <input type="hidden" name="status" value="confirmed">
                                                                     <button type="submit" class="btn-dark-rect">Xác nhận</button>
                                                                 </form>
-                                                                <form action="${pageContext.request.contextPath}/admin/orders/update-status" method="post" class="d-inline"
-                                                                      onsubmit="return confirm('Hủy đơn hàng #DL-${o.orderId}?');">
-                                                                    <input type="hidden" name="orderId" value="${o.orderId}">
+                                                                <%-- // <form action="${pageContext.request.contextPath}/admin/orders/update-status" method="post" class="d-inline" onsubmit="return confirm('Hủy đơn hàng #DL-${o.orderId}?');"> --%>
+                                                                <form action="${pageContext.request.contextPath}/admin/orders" method="post" class="d-inline"
+                                                                      onsubmit="return confirm('Hủy đơn hàng #DL-${o.id}?');">
+                                                                    <input type="hidden" name="action" value="updateStatus">
+                                                                    <%-- // <input type="hidden" name="orderId" value="${o.orderId}"> --%>
+                                                                    <input type="hidden" name="orderId" value="${o.id}">
                                                                     <input type="hidden" name="status" value="cancelled">
                                                                     <button type="submit" class="btn-danger-rect">Hủy</button>
                                                                 </form>
                                                             </c:when>
                                                             <c:when test="${o.status == 'confirmed'}">
-                                                                <form action="${pageContext.request.contextPath}/admin/orders/update-status" method="post" class="d-inline">
-                                                                    <input type="hidden" name="orderId" value="${o.orderId}">
+                                                                <%-- // <form action="${pageContext.request.contextPath}/admin/orders/update-status" method="post" class="d-inline"> --%>
+                                                                <form action="${pageContext.request.contextPath}/admin/orders" method="post" class="d-inline">
+                                                                    <input type="hidden" name="action" value="updateStatus">
+                                                                    <%-- // <input type="hidden" name="orderId" value="${o.orderId}"> --%>
+                                                                    <input type="hidden" name="orderId" value="${o.id}">
                                                                     <input type="hidden" name="status" value="shipping">
                                                                     <button type="submit" class="btn-dark-rect">Giao hàng</button>
                                                                 </form>
+                                                                <form action="${pageContext.request.contextPath}/admin/orders" method="post" class="d-inline"
+                                                                      onsubmit="return confirm('Hủy đơn hàng #DL-${o.id} và hoàn tồn kho?');">
+                                                                    <input type="hidden" name="action" value="updateStatus">
+                                                                    <input type="hidden" name="orderId" value="${o.id}">
+                                                                    <input type="hidden" name="status" value="cancelled">
+                                                                    <button type="submit" class="btn-danger-rect">Hủy</button>
+                                                                </form>
                                                             </c:when>
                                                             <c:when test="${o.status == 'shipping'}">
-                                                                <form action="${pageContext.request.contextPath}/admin/orders/update-status" method="post" class="d-inline">
-                                                                    <input type="hidden" name="orderId" value="${o.orderId}">
+                                                                <%-- // <form action="${pageContext.request.contextPath}/admin/orders/update-status" method="post" class="d-inline"> --%>
+                                                                <form action="${pageContext.request.contextPath}/admin/orders" method="post" class="d-inline">
+                                                                    <input type="hidden" name="action" value="updateStatus">
+                                                                    <%-- // <input type="hidden" name="orderId" value="${o.orderId}"> --%>
+                                                                    <input type="hidden" name="orderId" value="${o.id}">
                                                                     <input type="hidden" name="status" value="completed">
                                                                     <button type="submit" class="btn-dark-rect">Hoàn thành</button>
                                                                 </form>
+                                                            </c:when>
+                                                            <c:when test="${o.status == 'completed'}">
+                                                                <a href="${pageContext.request.contextPath}/admin/bills?orderId=${o.id}" class="btn-outline-rect">Xem Bill</a>
                                                             </c:when>
                                                             <c:otherwise>
                                                                 <span class="font-mono" style="font-size: 0.76rem; color: var(--muted);">Đã đóng</span>
@@ -143,6 +194,8 @@
                                                 </td>
                                             </tr>
                                         </c:forEach>
+                                    </c:when>
+                                    <c:when test="${requestScope.orders != null}">
                                     </c:when>
                                     <c:otherwise>
                                         <tr class="order-row" data-mode="demo" data-search="1024 Nguyễn Minh Anh 0901234567 45 Lê Lợi Q.1" data-status="pending">
@@ -280,6 +333,22 @@
                                     <option value="cash">Tiền mặt</option>
                                     <option value="payos">Thanh toán QR</option>
                                 </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3 align-items-end">
+                            <div class="col-md-3">
+                                <label class="form-label mb-1">ID Khách hàng (nếu có)</label>
+                                <input type="number" id="isCustomerUserId" class="form-control form-control-sm form-control-mono" min="1" placeholder="Để trống = vãng lai">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label mb-1">Ghi chú đơn tại tiệm</label>
+                                <input type="text" id="isOrderNote" class="form-control form-control-sm form-control-mono" placeholder="Ghi chú thêm (tùy chọn)...">
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="checkbox" id="isMarkPaidNow" value="true" checked>
+                                    <label class="form-check-label" for="isMarkPaidNow">Đã thu tiền ngay</label>
+                                </div>
                             </div>
                         </div>
 
@@ -433,6 +502,27 @@
             </div>
         </div>
     </div>
+
+    <!-- Dữ liệu sản phẩm POS từ AdminOrderServlet (requestScope.posProducts) & form submit POST /admin/orders?action=createPos -->
+    <select id="serverPosProductsData" class="d-none" aria-hidden="true">
+        <c:forEach var="p" items="${requestScope.posProducts}">
+            <option value="${p.id}"
+                    data-name="<c:out value='${p.name}' />"
+                    data-price="${p.price}"
+                    data-stock="${p.stock}"
+                    data-options="<c:out value='${p.options}' />"></option>
+        </c:forEach>
+    </select>
+    <form id="posServerSubmitForm" action="${pageContext.request.contextPath}/admin/orders" method="post" class="d-none">
+        <input type="hidden" name="action" value="createPos">
+        <input type="hidden" name="productId" id="posHiddenProductId">
+        <input type="hidden" name="selectedOption" id="posHiddenSelectedOption">
+        <input type="hidden" name="quantity" id="posHiddenQuantity">
+        <input type="hidden" name="paymentMethod" id="posHiddenPaymentMethod">
+        <input type="hidden" name="markPaidNow" id="posHiddenMarkPaidNow">
+        <input type="hidden" name="customerUserId" id="posHiddenCustomerUserId">
+        <input type="hidden" name="note" id="posHiddenNote">
+    </form>
 
     <script src="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/common/utils.js"></script>
@@ -602,6 +692,199 @@
             allRows.forEach(syncDemoRow);
             updateTabCounts();
             render();
+
+            // ==================== SERVER MODE (THEO AdminOrderServlet & OrderDAO) ====================
+            var IS_SERVER_ORDERS_MODE = '${requestScope.orders != null}' === 'true';
+            if (IS_SERVER_ORDERS_MODE) {
+                var selectedSt = '${requestScope.selectedStatus}';
+                if (selectedSt && STATUS_META.hasOwnProperty(selectedSt)) {
+                    currentTab = selectedSt;
+                    tabButtons.forEach(function (b) {
+                        b.classList.toggle('active', b.getAttribute('data-tab') === currentTab);
+                    });
+                    render();
+                }
+
+                var posOpts = Array.prototype.slice.call(document.querySelectorAll('#serverPosProductsData option'));
+                var SERVER_POS_PRODUCTS = posOpts.map(function (opt) {
+                    var rawOpts = (opt.getAttribute('data-options') || '').split(',')
+                        .map(function (s) { return s.trim(); })
+                        .filter(function (s) { return s.length > 0; });
+                    if (rawOpts.length === 0) rawOpts = ['Tiêu chuẩn'];
+                    return {
+                        id: opt.value,
+                        name: opt.getAttribute('data-name') || '',
+                        price: Number(opt.getAttribute('data-price')) || 0,
+                        stock: Number(opt.getAttribute('data-stock')) || 0,
+                        opts: rawOpts
+                    };
+                });
+
+                var srvProdSel = document.getElementById('isProductSelect');
+                var srvOptSel = document.getElementById('isOptionSelect');
+                var srvPriceEl = document.getElementById('isUnitPrice');
+                var srvCartBody = document.getElementById('isCartBody');
+                var srvTotalEl = document.getElementById('isTotalAmount');
+                var srvCart = [];
+                var srvPendingQrOrder = null;
+
+                function escHtml(s) {
+                    return String(s == null ? '' : s)
+                        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                }
+
+                function syncSrvPosOptions() {
+                    if (SERVER_POS_PRODUCTS.length === 0) {
+                        srvOptSel.innerHTML = '<option value="">Không có sản phẩm</option>';
+                        if (srvPriceEl) srvPriceEl.value = '0đ';
+                        return;
+                    }
+                    var idx = Number(srvProdSel.value) || 0;
+                    var p = SERVER_POS_PRODUCTS[idx] || SERVER_POS_PRODUCTS[0];
+                    srvOptSel.innerHTML = p.opts.map(function (o) {
+                        return '<option value="' + escHtml(o) + '">' + escHtml(o) + '</option>';
+                    }).join('');
+                    if (srvPriceEl) srvPriceEl.value = p.price.toLocaleString('vi-VN') + 'đ';
+                    var stockEl = document.getElementById('isStockAvail');
+                    if (stockEl) {
+                        stockEl.textContent = 'Kho: ' + p.stock;
+                        stockEl.style.color = p.stock <= 0 ? '#a61b1b' : (p.stock <= 14 ? '#7a5813' : '#1f542b');
+                    }
+                }
+
+                srvProdSel.innerHTML = SERVER_POS_PRODUCTS.length > 0
+                    ? SERVER_POS_PRODUCTS.map(function (p, i) {
+                        return '<option value="' + i + '">' + escHtml(p.name) + '</option>';
+                    }).join('')
+                    : '<option value="">Chưa có sản phẩm đang bán</option>';
+                syncSrvPosOptions();
+                srvProdSel.addEventListener('change', syncSrvPosOptions);
+
+                function renderSrvCart() {
+                    if (srvCart.length === 0) {
+                        srvCartBody.innerHTML = '';
+                        srvTotalEl.textContent = '0đ';
+                        return;
+                    }
+                    var sum = 0;
+                    srvCartBody.innerHTML = srvCart.map(function (it, idx) {
+                        var sub = it.qty * it.price;
+                        sum += sub;
+                        return '<tr>' +
+                            '<td class="fw-semibold">' + escHtml(it.name) + '</td>' +
+                            '<td class="text-muted">' + escHtml(it.opt) + '</td>' +
+                            '<td class="text-center">' + it.qty + '</td>' +
+                            '<td class="text-end">' + sub.toLocaleString('vi-VN') + 'đ</td>' +
+                            '<td class="text-end"><button type="button" class="btn-danger-rect" data-srv-rm="' + idx + '">Xóa</button></td>' +
+                        '</tr>';
+                    }).join('');
+                    srvTotalEl.textContent = sum.toLocaleString('vi-VN') + 'đ';
+
+                    srvCartBody.querySelectorAll('[data-srv-rm]').forEach(function (rmBtn) {
+                        rmBtn.addEventListener('click', function () {
+                            srvCart.splice(Number(rmBtn.getAttribute('data-srv-rm')), 1);
+                            renderSrvCart();
+                        });
+                    });
+                }
+                renderSrvCart();
+
+                document.getElementById('isAddItemBtn').addEventListener('click', function () {
+                    if (SERVER_POS_PRODUCTS.length === 0) return;
+                    var p = SERVER_POS_PRODUCTS[Number(srvProdSel.value) || 0];
+                    var opt = srvOptSel.value || '';
+                    var qty = Math.max(1, Number(document.getElementById('isQtyInput').value) || 1);
+                    if (p.stock <= 0) {
+                        alert('Sản phẩm "' + p.name + '" đã hết hàng trong kho.');
+                        return;
+                    }
+                    if (qty > p.stock) {
+                        alert('Trong kho chỉ còn ' + p.stock + ' "' + p.name + '".');
+                        return;
+                    }
+                    // AdminOrderServlet (action=createPos) xử lý 1 sản phẩm/đơn -> cập nhật sản phẩm hiện tại
+                    if (srvCart.length > 0 && String(srvCart[0].id) === String(p.id) && srvCart[0].opt === opt) {
+                        if (srvCart[0].qty + qty > p.stock) {
+                            alert('Tổng số lượng vượt quá tồn kho (' + p.stock + ').');
+                            return;
+                        }
+                        srvCart[0].qty += qty;
+                    } else {
+                        srvCart = [{ id: p.id, name: p.name, opt: opt, qty: qty, price: p.price }];
+                    }
+                    document.getElementById('isQtyInput').value = '1';
+                    renderSrvCart();
+                });
+
+                function submitCreatePos(orderData) {
+                    document.getElementById('posHiddenProductId').value = orderData.item.id;
+                    document.getElementById('posHiddenSelectedOption').value = orderData.item.opt;
+                    document.getElementById('posHiddenQuantity').value = orderData.item.qty;
+                    document.getElementById('posHiddenPaymentMethod').value = orderData.method;
+                    document.getElementById('posHiddenMarkPaidNow').value = orderData.markPaidNow ? 'true' : 'false';
+                    document.getElementById('posHiddenCustomerUserId').value = orderData.customerUserId || '';
+                    document.getElementById('posHiddenNote').value = orderData.note || '';
+                    document.getElementById('posServerSubmitForm').submit();
+                }
+
+                document.getElementById('inStoreOrderForm').addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    if (srvCart.length === 0) {
+                        alert('Vui lòng thêm ít nhất 1 món bánh vào đơn.');
+                        return;
+                    }
+                    var cname = document.getElementById('isCustomerName').value.trim();
+                    var cphone = document.getElementById('isCustomerPhone').value.trim();
+                    var pm = document.getElementById('isPaymentMethod').value;
+                    var cid = (document.getElementById('isCustomerUserId').value || '').trim();
+                    var rawNote = (document.getElementById('isOrderNote').value || '').trim();
+                    var markPaid = document.getElementById('isMarkPaidNow').checked;
+                    var combinedNote = 'Khách: ' + cname + (cphone ? (' | SĐT: ' + cphone) : '') + (rawNote ? (' | ' + rawNote) : '');
+                    var item = srvCart[0];
+                    var total = item.qty * item.price;
+
+                    var orderData = {
+                        customer: cname,
+                        method: pm,
+                        markPaidNow: markPaid,
+                        customerUserId: cid,
+                        note: combinedNote,
+                        item: item,
+                        total: total
+                    };
+
+                    var mInst = bootstrap.Modal.getInstance(document.getElementById('inStoreOrderModal'));
+                    if (mInst) mInst.hide();
+
+                    if (pm === 'payos') {
+                        srvPendingQrOrder = orderData;
+                        var nowQr = new Date();
+                        var p2 = function (n) { return n < 10 ? '0' + n : String(n); };
+                        var dStr = nowQr.getFullYear() + p2(nowQr.getMonth() + 1) + p2(nowQr.getDate());
+                        document.getElementById('qrModalOrderCode').textContent = 'BILL-' + dStr + '-POS';
+                        document.getElementById('qrModalCustomer').textContent = cname;
+                        document.getElementById('qrModalAmount').textContent = total.toLocaleString('vi-VN') + 'đ';
+                        document.getElementById('qrModalNote').textContent = 'DLPOS' + dStr;
+                        new bootstrap.Modal(document.getElementById('posQrModal')).show();
+                    } else {
+                        submitCreatePos(orderData);
+                    }
+                });
+
+                document.getElementById('confirmQrPaidBtn').addEventListener('click', function () {
+                    if (!srvPendingQrOrder) return;
+                    var data = srvPendingQrOrder;
+                    data.markPaidNow = true;
+                    srvPendingQrOrder = null;
+                    var qrInst = bootstrap.Modal.getInstance(document.getElementById('posQrModal'));
+                    if (qrInst) qrInst.hide();
+                    submitCreatePos(data);
+                });
+
+                return;
+            }
+            // ==================== END SERVER MODE ====================
 
             var ORDER_ITEMS_MAP = {
                 '1024': [

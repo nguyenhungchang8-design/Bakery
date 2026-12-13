@@ -48,6 +48,18 @@
                     </div>
                     <c:remove var="adminMessage" scope="session" />
                 </c:if>
+                <c:if test="${not empty sessionScope.flashSuccess}">
+                    <div class="alert rounded-0 font-mono mb-4" style="background: #e3efe6; border: 1px solid #7dad87; color: #1f542b; font-size: 0.85rem;">
+                        ${sessionScope.flashSuccess}
+                    </div>
+                    <c:remove var="flashSuccess" scope="session" />
+                </c:if>
+                <c:if test="${not empty sessionScope.flashError}">
+                    <div class="alert rounded-0 font-mono mb-4" style="background: #f6e2e2; border: 1px solid #c98a8a; color: #a61b1b; font-size: 0.85rem;">
+                        ${sessionScope.flashError}
+                    </div>
+                    <c:remove var="flashError" scope="session" />
+                </c:if>
 
                 <div class="editorial-card">
                     <div class="table-responsive">
@@ -67,12 +79,19 @@
                                 <c:choose>
                                     <c:when test="${not empty requestScope.reviews}">
                                         <c:forEach var="r" items="${requestScope.reviews}">
+                                            <%-- // <tr class="review-row" data-search="${r.productName} ${r.customerName} ${r.comment}" data-rating="${r.rating}" data-visible="${r.visible}"> --%>
                                             <tr class="review-row"
-                                                data-search="${r.productName} ${r.customerName} ${r.comment}"
+                                                data-search="${r.productName} ${r.userName} ${r.userEmail} ${r.comment}"
                                                 data-rating="${r.rating}"
                                                 data-visible="${r.visible}">
                                                 <td class="fw-semibold">${r.productName}</td>
-                                                <td>${r.customerName}</td>
+                                                <%-- // <td>${r.customerName}</td> --%>
+                                                <td>
+                                                    <div>${r.userName}</div>
+                                                    <c:if test="${not empty r.userEmail}">
+                                                        <div class="font-mono" style="font-size: 0.74rem; color: var(--muted);">${r.userEmail}</div>
+                                                    </c:if>
+                                                </td>
                                                 <td class="font-mono">${r.rating}/5 ★</td>
                                                 <td style="max-width: 320px;">${r.comment}</td>
                                                 <td class="font-mono" style="font-size: 0.84rem;">
@@ -85,21 +104,30 @@
                                                 </td>
                                                 <td class="text-end">
                                                     <div class="d-inline-flex gap-1">
-                                                        <form action="${pageContext.request.contextPath}/admin/reviews/toggle" method="post" class="d-inline">
-                                                            <input type="hidden" name="reviewId" value="${r.reviewId}">
+                                                        <%-- // <form action="${pageContext.request.contextPath}/admin/reviews/toggle" method="post" class="d-inline"> --%>
+                                                        <form action="${pageContext.request.contextPath}/admin/reviews" method="post" class="d-inline">
+                                                            <input type="hidden" name="action" value="toggle">
+                                                            <%-- // <input type="hidden" name="reviewId" value="${r.reviewId}"> --%>
+                                                            <input type="hidden" name="reviewId" value="${r.id}">
+                                                            <input type="hidden" name="visible" value="${r.visible ? '0' : '1'}">
                                                             <button type="submit" class="btn-outline-rect">
                                                                 ${r.visible ? 'Ẩn' : 'Hiện'}
                                                             </button>
                                                         </form>
-                                                        <form action="${pageContext.request.contextPath}/admin/reviews/delete" method="post" class="d-inline"
+                                                        <%-- // <form action="${pageContext.request.contextPath}/admin/reviews/delete" method="post" class="d-inline" onsubmit="return confirm('Xóa vĩnh viễn đánh giá này?');"> --%>
+                                                        <form action="${pageContext.request.contextPath}/admin/reviews" method="post" class="d-inline"
                                                               onsubmit="return confirm('Xóa vĩnh viễn đánh giá này?');">
-                                                            <input type="hidden" name="reviewId" value="${r.reviewId}">
+                                                            <input type="hidden" name="action" value="delete">
+                                                            <%-- // <input type="hidden" name="reviewId" value="${r.reviewId}"> --%>
+                                                            <input type="hidden" name="reviewId" value="${r.id}">
                                                             <button type="submit" class="btn-danger-rect">Xóa</button>
                                                         </form>
                                                     </div>
                                                 </td>
                                             </tr>
                                         </c:forEach>
+                                    </c:when>
+                                    <c:when test="${requestScope.reviews != null}">
                                     </c:when>
                                     <c:otherwise>
                                         <tr class="review-row" data-search="Classic Vanilla Bean Cake Nguyễn Minh Anh bánh thơm mềm" data-rating="5" data-visible="true">

@@ -25,7 +25,8 @@
                         <h1 class="h3 fw-bold mb-0">Quản lý hóa đơn</h1>
                     </div>
                     <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
-                        <input type="text" id="billSearch" class="form-control form-control-mono" style="width: 240px;" placeholder="Tìm mã hóa đơn / đơn / khách...">
+                        <%-- // <input type="text" id="billSearch" class="form-control form-control-mono" style="width: 240px;" placeholder="Tìm mã hóa đơn / đơn / khách..."> --%>
+                        <input type="text" id="billSearch" name="q" value="<c:out value='${requestScope.keyword}' />" class="form-control form-control-mono" style="width: 240px;" placeholder="Tìm mã hóa đơn / đơn / khách...">
                         <select id="methodFilter" class="form-select form-select-mono" style="width: 185px;">
                             <option value="all">Tất cả phương thức</option>
                             <option value="cash">Tiền mặt</option>
@@ -33,6 +34,19 @@
                         </select>
                     </div>
                 </div>
+
+                <c:if test="${not empty sessionScope.flashSuccess}">
+                    <div class="alert rounded-0 font-mono mb-4" style="background: #e3efe6; border: 1px solid #7dad87; color: #1f542b; font-size: 0.85rem;">
+                        ${sessionScope.flashSuccess}
+                    </div>
+                    <c:remove var="flashSuccess" scope="session" />
+                </c:if>
+                <c:if test="${not empty sessionScope.flashError}">
+                    <div class="alert rounded-0 font-mono mb-4" style="background: #f6e2e2; border: 1px solid #c98a8a; color: #a61b1b; font-size: 0.85rem;">
+                        ${sessionScope.flashError}
+                    </div>
+                    <c:remove var="flashError" scope="session" />
+                </c:if>
 
                 <div class="editorial-card">
                     <div class="table-responsive">
@@ -52,11 +66,19 @@
                                 <c:choose>
                                     <c:when test="${not empty requestScope.bills}">
                                         <c:forEach var="b" items="${requestScope.bills}">
+                                            <%-- // <tr class="bill-row" data-search="${b.billCode} ${b.orderId} ${b.customerName}" data-method="${b.paymentMethod}"> --%>
                                             <tr class="bill-row"
-                                                data-search="${b.billCode} ${b.orderId} ${b.customerName}"
-                                                data-method="${b.paymentMethod}">
-                                                <td class="font-mono fw-semibold">${b.billCode}</td>
-                                                <td class="font-mono">#DL-${b.orderId}</td>
+                                                data-search="${b.billCode} ${b.id} ${b.customerName}"
+                                                data-method="${empty b.paymentMethod ? 'cash' : b.paymentMethod}">
+                                                <%-- // <td class="font-mono fw-semibold">${b.billCode}</td> --%>
+                                                <td class="font-mono fw-semibold">
+                                                    <c:choose>
+                                                        <c:when test="${not empty b.billCode}">${b.billCode}</c:when>
+                                                        <c:otherwise>BILL-${b.id}</c:otherwise>
+                                                    </c:choose>
+                                                </td>
+                                                <%-- // <td class="font-mono">#DL-${b.orderId}</td> --%>
+                                                <td class="font-mono">#DL-${b.id}</td>
                                                 <td>${b.customerName}</td>
                                                 <td>
                                                     <span class="method-badge ${b.paymentMethod == 'payos' ? 'method-qr' : 'method-cash'}">
@@ -64,16 +86,21 @@
                                                     </span>
                                                 </td>
                                                 <td class="font-mono" style="font-size: 0.84rem;">
-                                                    <fmt:formatDate value="${b.completedAt}" pattern="dd/MM/yyyy HH:mm" />
+                                                    <%-- // <fmt:formatDate value="${b.completedAt}" pattern="dd/MM/yyyy HH:mm" /> --%>
+                                                    <fmt:formatDate value="${not empty b.paidAt ? b.paidAt : b.createdAt}" pattern="dd/MM/yyyy HH:mm" />
                                                 </td>
                                                 <td class="font-mono fw-semibold">
-                                                    <fmt:formatNumber value="${b.amount}" type="number" maxFractionDigits="0" />đ
+                                                    <%-- // <fmt:formatNumber value="${b.amount}" type="number" maxFractionDigits="0" />đ --%>
+                                                    <fmt:formatNumber value="${b.totalAmount}" type="number" maxFractionDigits="0" />đ
                                                 </td>
                                                 <td class="text-end">
-                                                    <a href="${pageContext.request.contextPath}/views/admin/bill-detail.jsp?orderId=${b.orderId}" class="btn-outline-rect">Xem Bill</a>
+                                                    <%-- // <a href="${pageContext.request.contextPath}/views/admin/bill-detail.jsp?orderId=${b.orderId}" class="btn-outline-rect">Xem Bill</a> --%>
+                                                    <a href="${pageContext.request.contextPath}/admin/bills?orderId=${b.id}" class="btn-outline-rect">Xem Bill</a>
                                                 </td>
                                             </tr>
                                         </c:forEach>
+                                    </c:when>
+                                    <c:when test="${requestScope.bills != null}">
                                     </c:when>
                                     <c:otherwise>
                                         <tr class="bill-row" data-search="BILL-20261206-1021 1021 Phạm Gia Hân" data-method="cash">
@@ -170,22 +197,25 @@
             var methodFilter = document.getElementById('methodFilter');
             var tbodyEl = document.querySelector('.table-editorial tbody');
 
-            BakeryAdmin.getSavedBills().slice().reverse().forEach(function (sb) {
-                var tr = document.createElement('tr');
-                tr.className = 'bill-row';
-                tr.setAttribute('data-search', sb.bill + ' ' + sb.orderId + ' ' + sb.customer);
-                tr.setAttribute('data-method', sb.methodKey || 'cash');
-                var methodCls = (sb.methodKey === 'payos') ? 'method-qr' : 'method-cash';
-                tr.innerHTML =
-                    '<td class="font-mono fw-semibold">' + sb.bill + '</td>' +
-                    '<td class="font-mono">#DL-' + sb.orderId + '</td>' +
-                    '<td>' + sb.customer + '</td>' +
-                    '<td><span class="method-badge ' + methodCls + '">' + sb.method + '</span></td>' +
-                    '<td class="font-mono" style="font-size: 0.84rem;">' + sb.date + '</td>' +
-                    '<td class="font-mono fw-semibold">' + Number(sb.amount).toLocaleString('vi-VN') + 'đ</td>' +
-                    '<td class="text-end"><a href="${pageContext.request.contextPath}/views/admin/bill-detail.jsp?orderId=' + sb.orderId + '" class="btn-outline-rect">Xem Bill</a></td>';
-                tbodyEl.insertBefore(tr, tbodyEl.firstChild);
-            });
+            // Khi chạy dữ liệu thật từ AdminBillServlet (requestScope.bills != null) thì không chèn dữ liệu demo localStorage
+            if ('${requestScope.bills != null}' !== 'true') {
+                BakeryAdmin.getSavedBills().slice().reverse().forEach(function (sb) {
+                    var tr = document.createElement('tr');
+                    tr.className = 'bill-row';
+                    tr.setAttribute('data-search', sb.bill + ' ' + sb.orderId + ' ' + sb.customer);
+                    tr.setAttribute('data-method', sb.methodKey || 'cash');
+                    var methodCls = (sb.methodKey === 'payos') ? 'method-qr' : 'method-cash';
+                    tr.innerHTML =
+                        '<td class="font-mono fw-semibold">' + sb.bill + '</td>' +
+                        '<td class="font-mono">#DL-' + sb.orderId + '</td>' +
+                        '<td>' + sb.customer + '</td>' +
+                        '<td><span class="method-badge ' + methodCls + '">' + sb.method + '</span></td>' +
+                        '<td class="font-mono" style="font-size: 0.84rem;">' + sb.date + '</td>' +
+                        '<td class="font-mono fw-semibold">' + Number(sb.amount).toLocaleString('vi-VN') + 'đ</td>' +
+                        '<td class="text-end"><a href="${pageContext.request.contextPath}/views/admin/bill-detail.jsp?orderId=' + sb.orderId + '" class="btn-outline-rect">Xem Bill</a></td>';
+                    tbodyEl.insertBefore(tr, tbodyEl.firstChild);
+                });
+            }
 
             var pager = BakeryAdmin.initTablePagination({
                 pageSize: 10,
