@@ -99,8 +99,9 @@
                                                                         <td>
                                                                             <span
                                                                                 class="method-badge ${b.paymentMethod == 'payos' ? 'method-qr' : 'method-cash'}">
-                                                                                ${b.paymentMethod == 'payos' ? 'Thanh
-                                                                                toán QR' : 'Tiền mặt'}
+                                                                                <%-- // ${b.paymentMethod == 'payos' ? 'Thanh
+                                                                                toán QR' : 'Tiền mặt'} --%>
+                                                                                ${b.paymentMethod == 'payos' ? 'Thanh toán QR' : 'Tiền mặt'}
                                                                             </span>
                                                                         </td>
                                                                         <td class="font-mono"

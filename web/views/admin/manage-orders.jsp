@@ -55,7 +55,7 @@
                                 </div>
                                 <c:remove var="flashError" scope="session" />
                             </c:if>
-                            <c:if test="${not empty sessionScope.flashSuccess}">
+                            <%-- // <c:if test="${not empty sessionScope.flashSuccess}">
                                 <div class="alert rounded-0 font-mono mb-4"
                                     style="background: #e3efe6; border: 1px solid #7dad87; color: #1f542b; font-size: 0.85rem;">
                                     ${sessionScope.flashSuccess}
@@ -68,7 +68,7 @@
                                     ${sessionScope.flashError}
                                 </div>
                                 <c:remove var="flashError" scope="session" />
-                            </c:if>
+                            </c:if> --%>
 
                             <div class="status-tabs" id="orderStatusTabs">
                                 <button type="button" class="status-tab-btn active" data-tab="pending">
@@ -161,8 +161,10 @@
                                 <td class="nowrap">
                                     <%-- // <button type="button" class="btn-outline-rect view-order-detail"
                                         data-order-id="${o.orderId}">Xem món</button> --%>
-                                        <a href="${pageContext.request.contextPath}/admin/bills?orderId=${o.id}"
-                                            class="btn-outline-rect">Xem món</a>
+                                    <%-- // <a href="${pageContext.request.contextPath}/admin/bills?orderId=${o.id}"
+                                        class="btn-outline-rect">Xem món</a> --%>
+                                    <button type="button" class="btn-outline-rect view-order-detail"
+                                        data-order-id="${o.id}">Xem món</button>
                                 </td>
                                 <td class="text-end nowrap">
                                     <div class="d-inline-flex align-items-center gap-1">
@@ -472,7 +474,7 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <div class="row g-2 mb-3 align-items-end">
+                                    <%-- // <div class="row g-2 mb-3 align-items-end">
                                         <div class="col-md-3">
                                             <label class="form-label mb-1">ID Khách hàng (nếu có)</label>
                                             <input type="number" id="isCustomerUserId"
@@ -524,6 +526,21 @@
                                             <div class="col-md-2">
                                                 <button type="button" id="isAddItemBtn" class="btn-outline-rect w-100">+
                                                     Thêm món</button>
+                                            </div>
+                                        </div>
+                                    </div> --%>
+                                    <div class="row g-2 mb-3 align-items-end">
+                                        <div class="col-6">
+                                            <label class="form-label mb-1">ID Khách hàng (tùy chọn)</label>
+                                            <input type="number" name="customerUserId"
+                                                class="form-control form-control-sm form-control-mono" min="1"
+                                                placeholder="Để trống = vãng lai">
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="form-check mb-1">
+                                                <input class="form-check-input" type="checkbox" id="posMarkPaidNow"
+                                                    name="markPaidNow" value="true" checked>
+                                                <label class="form-check-label" for="posMarkPaidNow">Đã thu tiền ngay</label>
                                             </div>
                                         </div>
                                     </div>
@@ -580,8 +597,7 @@
                     </div>
                 </div>
 
-                <!-- Dữ liệu sản phẩm POS từ AdminOrderServlet (requestScope.posProducts) & form submit POST /admin/orders?action=createPos -->
-                <select id="serverPosProductsData" class="d-none" aria-hidden="true">
+                <%-- // <select id="serverPosProductsData" class="d-none" aria-hidden="true">
                     <c:forEach var="p" items="${requestScope.posProducts}">
                         <option value="${p.id}" data-name="<c:out value='${p.name}' />" data-price="${p.price}"
                             data-stock="${p.stock}" data-options="<c:out value='${p.options}' />"></option>
@@ -597,12 +613,22 @@
                     <input type="hidden" name="markPaidNow" id="posHiddenMarkPaidNow">
                     <input type="hidden" name="customerUserId" id="posHiddenCustomerUserId">
                     <input type="hidden" name="note" id="posHiddenNote">
-                </form>
+                </form> --%>
 
                 <script src="${pageContext.request.contextPath}/assets/bootstrap/bootstrap.bundle.min.js"></script>
                 <script src="${pageContext.request.contextPath}/assets/js/common/utils.js"></script>
                 <script src="${pageContext.request.contextPath}/assets/js/admin/admin-common.js"></script>
+                <script src="${pageContext.request.contextPath}/assets/js/admin/admin-pages.js"></script>
                 <script>
+                    (function () {
+                        var selectedSt = '${requestScope.selectedStatus}';
+                        if (selectedSt && selectedSt !== 'all') {
+                            var tabBtn = document.querySelector('#orderStatusTabs .status-tab-btn[data-tab="' + selectedSt + '"]');
+                            if (tabBtn) tabBtn.click();
+                        }
+                    })();
+                </script>
+                <%-- // <script>
                     (function () {
                         var PAGE_SIZE = 10;
                         var currentTab = 'pending';
@@ -1277,7 +1303,7 @@
                             finalizeInStoreOrder(data);
                         });
                     })();
-                </script>
+                </script> --%>
             </body>
 
             </html>
